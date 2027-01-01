@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16301a">
+<meta name="description" content="Biliar Landak: gulirkan landak yang meringkuk ke tumpukan beri di meja lumut. Main berdua di satu layar atau lawan badger yang cerdik.">
+<title>Biliar Landak</title>
+<style>
+  :root {
+    --bg: #10241a;
+    --bg2: #1b3a22;
+    --panel: rgba(18, 38, 24, 0.94);
+    --ink: #f4efe0;
+    --muted: #c9d6bf;
+    --p1: #ffb347;
+    --p2: #7fd3ff;
+    --gold: #ffd54a;
+    --accent: #9be36b;
+    --danger: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: radial-gradient(120% 90% at 50% 20%, var(--bg2), var(--bg));
+    color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+  }
+  body { overflow: hidden; touch-action: none; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #hud { display: flex; align-items: stretch; gap: 6px; padding: 6px 8px; flex: 0 0 auto; }
+  .icon { flex: 0 0 44px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.25); font-size: 20px; line-height: 1; display: grid; place-items: center; }
+  .icon:focus-visible, .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .player { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,0.25); border: 2px solid transparent; transition: border-color .2s, background .2s; }
+  .player .pname { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player .pscore { font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .player.p1 .pscore { color: var(--p1); }
+  .player.p2 { text-align: right; }
+  .player.p2 .pscore { color: var(--p2); }
+  .player.active.p1 { border-color: var(--p1); background: rgba(255,179,71,0.14); }
+  .player.active.p2 { border-color: var(--p2); background: rgba(127,211,255,0.14); }
+  .mid { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; min-width: 64px; }
+  .mid .left { font-size: 18px; font-weight: 800; }
+  .mid .lbl { font-size: 11px; color: var(--muted); }
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #toast { position: absolute; left: 50%; top: 14%; transform: translate(-50%, -8px); pointer-events: none;
+    background: rgba(10, 22, 14, 0.88); border: 1px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 16px; opacity: 0; transition: opacity .25s, transform .25s; max-width: 92%; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #hint { flex: 0 0 auto; padding: 8px 12px 10px; text-align: center; font-size: 14px; line-height: 1.35; color: var(--muted); min-height: 46px; }
+  #hint b { color: var(--ink); }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(6, 14, 9, 0.72); z-index: 10; }
+  .overlay.show { display: flex; }
+  .card { width: min(420px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 20px; padding: 20px 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); touch-action: pan-y; }
+  .card h1 { margin: 4px 0 4px; font-size: 30px; letter-spacing: 0.5px; }
+  .card h2 { margin: 0 0 10px; font-size: 22px; }
+  .card p { margin: 0 0 14px; color: var(--muted); line-height: 1.45; }
+  .card ul { margin: 0 0 14px; padding-left: 20px; line-height: 1.5; color: var(--ink); }
+  .card li { margin-bottom: 6px; }
+  .btn { display: block; width: 100%; min-height: 52px; margin: 10px 0 0; border-radius: 14px; border: 0; font-size: 17px; font-weight: 700;
+    background: #2f5d34; color: var(--ink); text-decoration: none; text-align: center; padding: 14px 12px; }
+  .btn.primary { background: var(--accent); color: #142811; }
+  .btn.gold { background: var(--gold); color: #3a2a00; }
+  .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.25); }
+  .btn small { display: block; font-weight: 500; font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { flex: 1 1 0; }
+  .logo { display: block; margin: 0 auto 6px; width: 96px; height: 96px; }
+  .center { text-align: center; }
+  .legend { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 0 0 12px; font-size: 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .back { display: block; text-align: center; margin-top: 14px; color: var(--muted); font-size: 14px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button id="btnMenu" class="icon" aria-label="Buka menu" title="Menu">&#9776;</button>
+    <div class="player p1" id="pl0"><span class="pname" id="pn0">Pemain 1</span><span class="pscore" id="ps0">0</span></div>
+    <div class="mid"><span class="left" id="left">10</span><span class="lbl">beri tersisa</span></div>
+    <div class="player p2" id="pl1"><span class="pname" id="pn1">Pemain 2</span><span class="pscore" id="ps1">0</span></div>
+    <button id="btnSound" class="icon" aria-label="Matikan suara" title="Suara">&#128266;</button>
+  </header>
+  <main id="stage">
+    <canvas id="cv" aria-label="Meja biliar lumut. Tarik ke belakang di mana saja untuk membidik, lepaskan untuk menggulirkan landak."></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+  <footer id="hint"></footer>
+</div>
+
+<div class="overlay show" id="ovMenu">
+  <div class="card">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#3f7a35"/>
+      <g fill="#3b2614">
+        <path d="M50 14l5 14-10 0z"/><path d="M76 24l-4 14-8-6z"/><path d="M86 50l-14 5 0-10z"/><path d="M76 76l-14-4 6-8z"/>
+        <path d="M50 86l-5-14 10 0z"/><path d="M24 76l4-14 8 6z"/><path d="M14 50l14-5 0 10z"/><path d="M24 24l14 4-6 8z"/>
+      </g>
+      <circle cx="50" cy="50" r="26" fill="#5a3a1f"/>
+      <ellipse cx="60" cy="50" rx="15" ry="13" fill="#e3c49a"/>
+      <circle cx="73" cy="50" r="3.2" fill="#1a1008"/><circle cx="62" cy="44" r="2" fill="#1a1008"/><circle cx="62" cy="56" r="2" fill="#1a1008"/>
+    </svg>
+    <h1 class="center">Biliar Landak</h1>
+    <p class="center">Gulirkan landak yang meringkuk ke tumpukan beri dan jatuhkan beri ke liang di meja lumut.</p>
+    <button class="btn primary" id="btnPvp">Main berdua<small>Dua pemain bergantian di satu layar</small></button>
+    <div class="row">
+      <button class="btn" id="btnAiEasy">Lawan Badger<small>Santai</small></button>
+      <button class="btn gold" id="btnAiHard">Lawan Badger<small>Cerdik</small></button>
+    </div>
+    <button class="btn ghost" id="btnHelp1">Cara main</button>
+    <button class="btn ghost" id="btnResume" hidden>Lanjutkan permainan</button>
+    <a class="back" href="../../">&larr; Kembali ke daftar game</a>
+  </div>
+</div>
+
+<div class="overlay" id="ovHelp">
+  <div class="card">
+    <h2>Cara main</h2>
+    <ul>
+      <li><b>Bidik:</b> sentuh di mana saja pada meja, lalu tarik ke belakang seperti ketapel. Landak akan menggelinding ke arah berlawanan dari tarikanmu.</li>
+      <li><b>Tenaga:</b> makin jauh tarikan, makin kencang. Garis putus-putus menunjukkan arah dan beri yang akan kena.</li>
+      <li><b>Gulir:</b> lepaskan jari. <b>Batal:</b> kembalikan jari ke titik awal, lalu lepas.</li>
+      <li>Masukkan beri ke liang untuk poin, lalu kamu main lagi.</li>
+      <li><b>Liang emas</b> membayar dua kali lipat. Tikus tanah memindahkannya ke liang lain setiap selesai tembakan.</li>
+      <li>Kalau <b>landak masuk liang</b>, poinmu berkurang 3 dan giliran pindah.</li>
+      <li>Semua beri habis, skor tertinggi menang.</li>
+    </ul>
+    <div class="legend">
+      <span><i class="dot" style="background:#d2304a"></i>Rasberi 1</span>
+      <span><i class="dot" style="background:#4a6fe0"></i>Bluberi 2</span>
+      <span><i class="dot" style="background:#3b1d4a;border:1px solid #9a7ab0"></i>Beri hitam 3</span>
+    </div>
+    <button class="btn primary" id="btnHelpClose">Mengerti</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovOver">
+  <div class="card center">
+    <h2 id="overTitle">Selesai</h2>
+    <p id="overText"></p>
+    <button class="btn primary" id="btnAgain">Main lagi</button>
+    <button class="btn ghost" id="btnToMenu">Menu</button>
+  </div>
+</div>
+
+<!-- Inti permainan: fisika, aturan, dan AI. Tidak menyentuh DOM, jadi bisa diuji di node. -->
+<script id="core">
+(function (root) {
+  "use strict";
+
+  var W = 480, H = 880, R = 15, FRAME = 40;
+  var MAXV = 1750, DECEL = 240, DRAG = 0.4, STOPV = 7;
+  var E_BALL = 0.94, E_RAIL = 0.78;
+  var PENALTY = 3;
+  var SUB = 1 / 240;
+  var MOUTH_C = 44, MOUTH_S = 34;
+  var VALUES = { red: 1, blue: 2, black: 3 };
+  var HEAD = { x: W / 2, y: H * 0.76 };
+  var APEX = { x: W / 2, y: H * 0.34 };
+
+  var POCKETS = [
+    { id: 0, x: -3, y: -3, r: 30 }, { id: 1, x: W + 3, y: -3, r: 30 },
+    { id: 2, x: -8, y: H / 2, r: 27 }, { id: 3, x: W + 8, y: H / 2, r: 27 },
+    { id: 4, x: -3, y: H + 3, r: 30 }, { id: 5, x: W + 3, y: H + 3, r: 30 }
+  ];
+  // Bantalan batang kayu: [ax, ay, bx, by, nx, ny] dengan n = normal ke dalam meja.
+  var SEGS = [
+    [MOUTH_C, 0, W - MOUTH_C, 0, 0, 1],
+    [MOUTH_C, H, W - MOUTH_C, H, 0, -1],
+    [0, MOUTH_C, 0, H / 2 - MOUTH_S, 1, 0],
+    [0, H / 2 + MOUTH_S, 0, H - MOUTH_C, 1, 0],
+    [W, MOUTH_C, W, H / 2 - MOUTH_S, -1, 0],
+    [W, H / 2 + MOUTH_S, W, H - MOUTH_C, -1, 0]
+  ];
+
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function newEvents() { return { pocketed: [], firstHit: null, contacts: 0, rails: 0, sounds: [] }; }
+
+  function cloneBalls(balls) {
+    return balls.map(function (b) {
+      return { id: b.id, kind: b.kind, type: b.type, x: b.x, y: b.y, vx: b.vx, vy: b.vy, alive: b.alive, rot: b.rot || 0 };
+    });
+  }
+
+  function rack(rng) {
+    var balls = [], dy = 2 * R * 0.8660254 + 0.6, dx = 2 * R + 0.6, n = 0;
+    var types = { "1,1": "blue", "2,1": "black", "3,0": "blue", "3,3": "blue" };
+    for (var k = 0; k < 4; k++) {
+      for (var i = 0; i <= k; i++) {
+        var jx = rng ? (rng() - 0.5) * 0.6 : 0, jy = rng ? (rng() - 0.5) * 0.6 : 0;
+        balls.push({
+          id: "b" + (n++), kind: "berry", type: types[k + "," + i] || "red",
+          x: APEX.x + (i - k / 2) * dx + jx, y: APEX.y - k * dy + jy, vx: 0, vy: 0, alive: true, rot: 0
+        });
+      }
+    }
+    return balls;
+  }
+
+  function nearestPocket(x, y) {
+    var best = POCKETS[0], bd = Infinity;
+    for (var i = 0; i < POCKETS.length; i++) {
+      var p = POCKETS[i], d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  function sink(b, p, ev) {
+    ev.pocketed.push({ id: b.id, kind: b.kind, type: b.type, pocket: p.id, x: b.x, y: b.y });
+    ev.sounds.push({ type: "pocket", v: Math.hypot(b.vx, b.vy) });
+    b.alive = false; b.vx = 0; b.vy = 0;
+  }
+
+  // Satu langkah fisika sepanjang dt detik (pakai SUB).
+  function stepWorld(world, dt, ev) {
+    var bs = world.balls, n = bs.length, i, j, b, c;
+    for (i = 0; i < n; i++) {
+      b = bs[i];
+      if (!b.alive) continue;
+      var s = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      if (s > 0) {
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        b.rot = (b.rot || 0) + s * dt / R;
+        var ns = s - (DECEL + DRAG * s) * dt;
+        if (ns < STOPV) { b.vx = 0; b.vy = 0; }
+        else { var k = ns / s; b.vx *= k; b.vy *= k; }
+      }
+    }
+    var R2 = 4 * R * R;
+    for (i = 0; i < n; i++) {
+      b = bs[i];
+      if (!b.alive) continue;
+      for (j = i + 1; j < n; j++) {
+        c = bs[j];
+        if (!c.alive) continue;
+        if (b.vx === 0 && b.vy === 0 && c.vx === 0 && c.vy === 0) continue;
+        var dx = c.x - b.x, dy = c.y - b.y, d2 = dx * dx + dy * dy;
+        if (d2 >= R2) continue;
+        var d = Math.sqrt(d2), nx, ny;
+        if (d < 1e-9) { nx = 1; ny = 0; d = 0; } else { nx = dx / d; ny = dy / d; }
+        var ov = (2 * R - d) / 2;
+        b.x -= nx * ov; b.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
+        var rv = (b.vx - c.vx) * nx + (b.vy - c.vy) * ny;
+        if (rv > 0) {
+          var imp = (1 + E_BALL) / 2 * rv;
+          b.vx -= imp * nx; b.vy -= imp * ny; c.vx += imp * nx; c.vy += imp * ny;
+          ev.contacts++;
+          ev.sounds.push({ type: "ball", v: rv });
+          if (ev.firstHit === null) {
+            if (b.kind === "hog") ev.firstHit = c.id; else if (c.kind === "hog") ev.firstHit = b.id;
+          }
+        }
+      }
+    }
+    for (i = 0; i < n; i++) {
+      b = bs[i];
+      if (!b.alive) continue;
+      for (j = 0; j < SEGS.length; j++) {
+        var sg = SEGS[j];
+        var ax = sg[0], ay = sg[1], tx = sg[2] - ax, ty = sg[3] - ay;
+        var t = ((b.x - ax) * tx + (b.y - ay) * ty) / (tx * tx + ty * ty);
+        if (t >= 0 && t <= 1) {
+          var sd = (b.x - ax) * sg[4] + (b.y - ay) * sg[5];
+          if (sd < R) {
+            if (sd < -R * 0.3) { sink(b, nearestPocket(b.x, b.y), ev); break; }
+            b.x += sg[4] * (R - sd); b.y += sg[5] * (R - sd);
+            var vn = b.vx * sg[4] + b.vy * sg[5];
+            if (vn < 0) {
+              b.vx -= (1 + E_RAIL) * vn * sg[4]; b.vy -= (1 + E_RAIL) * vn * sg[5];
+              ev.rails++; ev.sounds.push({ type: "rail", v: -vn });
+            }
+          }
+        } else {
+          var ex = t < 0 ? ax : sg[2], ey = t < 0 ? ay : sg[3];
+          var qx = b.x - ex, qy = b.y - ey, q2 = qx * qx + qy * qy;
+          if (q2 < R * R && q2 > 1e-9) {
+            var q = Math.sqrt(q2), mx = qx / q, my = qy / q;
+            b.x = ex + mx * R; b.y = ey + my * R;
+            var vm = b.vx * mx + b.vy * my;
+            if (vm < 0) {
+              b.vx -= (1 + E_RAIL) * vm * mx; b.vy -= (1 + E_RAIL) * vm * my;
+              ev.rails++; ev.sounds.push({ type: "rail", v: -vm });
+            }
+          }
+        }
+      }
+      if (!b.alive) continue;
+      for (j = 0; j < POCKETS.length; j++) {
+        var p = POCKETS[j], px = b.x - p.x, py = b.y - p.y;
+        if (px * px + py * py < p.r * p.r) { sink(b, p, ev); break; }
+      }
+      if (!b.alive) continue;
+      if (b.x < -R || b.x > W + R || b.y < -R || b.y > H + R) sink(b, nearestPocket(b.x, b.y), ev);
+    }
+  }
+
+  function allStopped(world) {
+    for (var i = 0; i < world.balls.length; i++) {
+      var b = world.balls[i];
+      if (b.alive && (b.vx !== 0 || b.vy !== 0)) return false;
+    }
+    return true;
+  }
+
+  function hogOf(world) {
+    for (var i = 0; i < world.balls.length; i++) if (world.balls[i].kind === "hog") return world.balls[i];
+    return null;
+  }
+
+  function strike(world, angle, power) {
+    var h = hogOf(world), p = Math.max(0, Math.min(1, power));
+    h.vx = Math.cos(angle) * p * MAXV; h.vy = Math.sin(angle) * p * MAXV;
+  }
+
+  // Jalankan satu tembakan sampai semua bola diam. Mengubah world.
+  function simulate(world, maxT) {
+    var ev = newEvents(), t = 0, lim = maxT || 25;
+    while (t < lim) {
+      stepWorld(world, SUB, ev);
+      t += SUB;
+      if (allStopped(world)) break;
+    }
+    ev.time = t;
+    return ev;
+  }
+
+  function freeSpot(balls, x, y) {
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      if (!b.alive || b.kind === "hog") continue;
+      var dx = b.x - x, dy = b.y - y;
+      if (dx * dx + dy * dy < (2 * R + 1) * (2 * R + 1)) return false;
+    }
+    return x >= R && x <= W - R && y >= R && y <= H - R;
+  }
+
+  function respawnHog(world) {
+    var h = hogOf(world);
+    h.vx = 0; h.vy = 0; h.alive = true;
+    for (var ring = 0; ring < 40; ring++) {
+      var steps = ring === 0 ? 1 : ring * 8;
+      for (var s = 0; s < steps; s++) {
+        var a = s / steps * Math.PI * 2, x = HEAD.x + Math.cos(a) * ring * 12, y = HEAD.y + Math.sin(a) * ring * 12;
+        if (freeSpot(world.balls, x, y)) { h.x = x; h.y = y; return h; }
+      }
+    }
+    h.x = HEAD.x; h.y = HEAD.y;
+    return h;
+  }
+
+  function berriesLeft(world) {
+    var n = 0;
+    for (var i = 0; i < world.balls.length; i++) if (world.balls[i].kind === "berry" && world.balls[i].alive) n++;
+    return n;
+  }
+
+  function newGame(opts) {
+    opts = opts || {};
+    var seed = opts.seed != null ? opts.seed : (Math.random() * 4294967296) >>> 0;
+    var rng = mulberry32(seed);
+    var balls = [{ id: "hog", kind: "hog", type: "hog", x: HEAD.x, y: HEAD.y, vx: 0, vy: 0, alive: true, rot: -Math.PI / 2 }].concat(rack(rng));
+    var names = opts.mode === "ai" ? ["Kamu", "Badger"] : ["Pemain 1", "Pemain 2"];
+    return {
+      mode: opts.mode || "pvp", level: opts.level || "cerdik", rng: rng,
+      players: [{ name: names[0], score: 0 }, { name: names[1], score: 0 }],
+      turn: 0, gold: Math.floor(rng() * POCKETS.length), balls: balls,
+      over: false, winner: null, shots: 0
+    };
+  }
+
+  // Hitung hasil satu tembakan dari daftar kejadian.
+  function scoreEvents(ev, gold) {
+    var gained = 0, scratch = false, items = [];
+    for (var i = 0; i < ev.pocketed.length; i++) {
+      var e = ev.pocketed[i];
+      if (e.kind === "hog") { scratch = true; items.push({ hog: true, pocket: e.pocket, x: e.x, y: e.y }); continue; }
+      var dbl = e.pocket === gold, pts = VALUES[e.type] * (dbl ? 2 : 1);
+      gained += pts;
+      items.push({ type: e.type, pocket: e.pocket, pts: pts, gold: dbl, x: e.x, y: e.y });
+    }
+    return { gained: gained, scratch: scratch, items: items };
+  }
+
+  function resolveShot(game, ev) {
+    var sc = scoreEvents(ev, game.gold), pl = game.players[game.turn], before = pl.score;
+    pl.score += sc.gained;
+    if (sc.scratch) { pl.score = Math.max(0, pl.score - PENALTY); respawnHog(game); }
+    var left = berriesLeft(game), keep = sc.gained > 0 && !sc.scratch, shooter = game.turn;
+    game.shots++;
+    var moleFrom = game.gold, moleTo = moleFrom;
+    if (left === 0) {
+      game.over = true;
+      var a = game.players[0].score, b = game.players[1].score;
+      game.winner = a === b ? null : (a > b ? 0 : 1);
+    } else {
+      if (!keep) game.turn = 1 - game.turn;
+      moleTo = Math.floor(game.rng() * (POCKETS.length - 1));
+      if (moleTo >= moleFrom) moleTo++;
+      game.gold = moleTo;
+    }
+    return {
+      shooter: shooter, gained: sc.gained, scratch: sc.scratch, items: sc.items, keep: keep,
+      delta: pl.score - before, left: left, moleFrom: moleFrom, moleTo: moleTo, over: game.over, winner: game.winner,
+      nextTurn: game.turn
+    };
+  }
+
+  // ---------- AI badger ----------
+  function pathClear(balls, ax, ay, bx, by, skip1, skip2, rad) {
+    var tx = bx - ax, ty = by - ay, L2 = tx * tx + ty * ty;
+    if (L2 < 1e-9) return true;
+    var lim = (rad || 2 * R - 1);
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      if (!b.alive || b.id === skip1 || b.id === skip2) continue;
+      var t = ((b.x - ax) * tx + (b.y - ay) * ty) / L2;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var cx = ax + tx * t - b.x, cy = ay + ty * t - b.y;
+      if (cx * cx + cy * cy < lim * lim) return false;
+    }
+    return true;
+  }
+
+  // Tembakan "ghost ball": bidik titik di belakang beri supaya beri melaju ke liang.
+  function potLines(balls) {
+    var h = hogOf({ balls: balls }), out = [];
+    if (!h || !h.alive) return out;
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      if (!b.alive || b.kind !== "berry") continue;
+      for (var j = 0; j < POCKETS.length; j++) {
+        var p = POCKETS[j];
+        var ddx = p.x - b.x, ddy = p.y - b.y, dpb = Math.hypot(ddx, ddy);
+        var ux = ddx / dpb, uy = ddy / dpb;
+        var gx = b.x - ux * 2 * R, gy = b.y - uy * 2 * R;
+        var ax = gx - h.x, ay = gy - h.y, dcue = Math.hypot(ax, ay);
+        if (dcue < 1) continue;
+        var cut = (ax * ux + ay * uy) / dcue;
+        if (cut < 0.15) continue;
+        if (!pathClear(balls, h.x, h.y, gx, gy, h.id, b.id)) continue;
+        if (!pathClear(balls, b.x, b.y, p.x, p.y, b.id, h.id)) continue;
+        out.push({ berry: b, pocket: p, angle: Math.atan2(ay, ax), cut: cut, dcue: dcue, dpb: dpb });
+      }
+    }
+    return out;
+  }
+
+  function bestEase(balls) {
+    var lines = potLines(balls), best = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i], v = VALUES[L.berry.type];
+      var e = L.cut * L.cut * (0.55 + 0.15 * v) / (1 + (L.dcue + L.dpb) / 1100);
+      if (e > best) best = e;
+    }
+    return best;
+  }
+
+  function neededPower(L) {
+    var vObj = Math.sqrt(2 * DECEL * (L.dpb + 30)) + 60;
+    var vHit = vObj / Math.max(0.2, L.cut * (1 + E_BALL) / 2);
+    var v0 = Math.sqrt(vHit * vHit + 2 * DECEL * L.dcue) * (1 + DRAG * 0.15);
+    return v0 / MAXV;
+  }
+
+  function candidates(game, level) {
+    var h = hogOf(game), list = [], lines = potLines(game.balls), i, k;
+    var mults = level === "santai" ? [1.15, 1.6] : [1.1, 1.45, 2.0];
+    for (i = 0; i < lines.length; i++) {
+      var p0 = neededPower(lines[i]);
+      for (k = 0; k < mults.length; k++) list.push({ angle: lines[i].angle, power: Math.min(1, Math.max(0.12, p0 * mults[k])) });
+    }
+    // Tembakan cadangan: arah merata, plus tembakan pembuka ke puncak tumpukan.
+    var nA = level === "santai" ? 12 : 24;
+    for (i = 0; i < nA; i++) {
+      var a = i / nA * Math.PI * 2 + 0.07;
+      list.push({ angle: a, power: 0.45 }, { angle: a, power: 0.8 });
+    }
+    var tgt = null, bd = Infinity;
+    for (i = 0; i < game.balls.length; i++) {
+      var b = game.balls[i];
+      if (!b.alive || b.kind !== "berry") continue;
+      var d = Math.hypot(b.x - h.x, b.y - h.y);
+      if (d < bd && pathClear(game.balls, h.x, h.y, b.x, b.y, h.id, b.id, 2 * R - 2)) { bd = d; tgt = b; }
+    }
+    if (tgt) {
+      var ang = Math.atan2(tgt.y - h.y, tgt.x - h.x);
+      list.push({ angle: ang, power: 1 }, { angle: ang, power: 0.85 }, { angle: ang + 0.012, power: 0.95 }, { angle: ang - 0.012, power: 0.95 });
+    }
+    return list;
+  }
+
+  function evaluate(game, cand) {
+    var w = { balls: cloneBalls(game.balls) };
+    strike(w, cand.angle, cand.power);
+    var ev = simulate(w, 14);
+    var sc = scoreEvents(ev, game.gold);
+    var keep = sc.gained > 0 && !sc.scratch;
+    var left = berriesLeft(w);
+    var val = sc.gained;
+    if (sc.scratch) val -= PENALTY + 2.5;
+    if (ev.firstHit === null) val -= 0.4;
+    if (left > 0) {
+      if (sc.scratch) respawnHog(w);
+      var ease = bestEase(w.balls);
+      val += keep ? 1.4 * ease : -1.4 * ease;
+    }
+    return { value: val, gained: sc.gained, scratch: sc.scratch, keep: keep };
+  }
+
+  // Generator: satu simulasi per langkah supaya layar tidak macet.
+  function aiPlanner(game, level, rng) {
+    var cands = candidates(game, level), idx = 0, scored = [];
+    rng = rng || Math.random;
+    return {
+      total: cands.length,
+      done: false,
+      result: null,
+      step: function (budgetMs, now) {
+        var t0 = now ? now() : 0;
+        while (idx < cands.length) {
+          var c = cands[idx++], r = evaluate(game, c);
+          scored.push({ angle: c.angle, power: c.power, value: r.value, gained: r.gained, scratch: r.scratch });
+          if (now && now() - t0 > budgetMs) break;
+        }
+        if (idx >= cands.length && !this.done) {
+          this.done = true;
+          scored.sort(function (a, b) { return b.value - a.value; });
+          var pick = scored[0];
+          if (level === "santai" && scored.length > 2) {
+            var u = rng();
+            pick = u < 0.5 ? scored[0] : (u < 0.8 ? scored[1] : scored[2]);
+          }
+          var sA = level === "santai" ? 0.024 : 0.005, sP = level === "santai" ? 0.09 : 0.025;
+          var g1 = (rng() + rng() + rng() - 1.5) * 1.15, g2 = (rng() + rng() + rng() - 1.5) * 1.15;
+          this.result = {
+            angle: pick.angle + g1 * sA,
+            power: Math.max(0.1, Math.min(1, pick.power * (1 + g2 * sP))),
+            planned: pick, considered: scored.length
+          };
+        }
+        return this.done;
+      }
+    };
+  }
+
+  function planSync(game, level, rng) {
+    var pl = aiPlanner(game, level, rng);
+    while (!pl.step(Infinity)) { /* jalan terus */ }
+    return pl.result;
+  }
+
+  // Perkiraan garis bidik untuk tampilan: titik kena pertama.
+  function aimPreview(balls, angle) {
+    var h = hogOf({ balls: balls }), dx = Math.cos(angle), dy = Math.sin(angle);
+    var best = Infinity, hit = null, i;
+    for (i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      if (!b.alive || b.kind === "hog") continue;
+      var fx = h.x - b.x, fy = h.y - b.y;
+      var bq = fx * dx + fy * dy, cq = fx * fx + fy * fy - 4 * R * R, disc = bq * bq - cq;
+      if (disc < 0) continue;
+      var t = -bq - Math.sqrt(disc);
+      if (t > 0 && t < best) { best = t; hit = b; }
+    }
+    var wall = Infinity, nx = 0, ny = 0;
+    if (dx > 1e-9) { var t1 = (W - R - h.x) / dx; if (t1 < wall) { wall = t1; nx = -1; ny = 0; } }
+    if (dx < -1e-9) { var t2 = (R - h.x) / dx; if (t2 < wall) { wall = t2; nx = 1; ny = 0; } }
+    if (dy > 1e-9) { var t3 = (H - R - h.y) / dy; if (t3 < wall) { wall = t3; nx = 0; ny = -1; } }
+    if (dy < -1e-9) { var t4 = (R - h.y) / dy; if (t4 < wall) { wall = t4; nx = 0; ny = 1; } }
+    if (hit && best <= wall) {
+      var gx = h.x + dx * best, gy = h.y + dy * best, ox = hit.x - gx, oy = hit.y - gy, ol = Math.hypot(ox, oy) || 1;
+      return { kind: "ball", x: gx, y: gy, target: hit, ox: ox / ol, oy: oy / ol };
+    }
+    wall = Math.max(0, wall);
+    var rx = dx - 2 * (dx * nx + dy * ny) * nx, ry = dy - 2 * (dx * nx + dy * ny) * ny;
+    return { kind: "wall", x: h.x + dx * wall, y: h.y + dy * wall, rx: rx, ry: ry };
+  }
+
+  root.BiliarCore = {
+    W: W, H: H, R: R, FRAME: FRAME, MAXV: MAXV, SUB: SUB, PENALTY: PENALTY, VALUES: VALUES,
+    POCKETS: POCKETS, SEGS: SEGS, HEAD: HEAD, APEX: APEX,
+    mulberry32: mulberry32, newEvents: newEvents, cloneBalls: cloneBalls, rack: rack,
+    stepWorld: stepWorld, allStopped: allStopped, strike: strike, simulate: simulate, hogOf: hogOf,
+    respawnHog: respawnHog, berriesLeft: berriesLeft, newGame: newGame, scoreEvents: scoreEvents,
+    resolveShot: resolveShot, potLines: potLines, bestEase: bestEase, candidates: candidates,
+    evaluate: evaluate, aiPlanner: aiPlanner, planSync: planSync, aimPreview: aimPreview
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<!-- Tampilan, sentuhan, suara. -->
+<script>
+(function () {
+  "use strict";
+  var C = window.BiliarCore, W = C.W, H = C.H, R = C.R, F = C.FRAME;
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $("cv"), ctx = cv.getContext("2d");
+  var hintEl = $("hint"), toastEl = $("toast");
+
+  var game = null, phase = "menu", pausedPhase = null;
+  var shotEv = null, acc = 0, lastT = 0, seenPocketed = 0;
+  var drag = null, effects = [], mole = null, ai = null, aiAim = null, pendingResult = null;
+  var displayGold = 0, aimAngle = -Math.PI / 2, hogFace = -Math.PI / 2, aimPower = 0;
+  var view = { s: 1, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0 };
+  var bgCanvas = null, sprites = {};
+  var toastTimer = 0;
+
+  // ---------- Suara (dibuat langsung, tanpa file) ----------
+  var actx = null, muted = false, lastSound = 0, soundCount = 0;
+  try { muted = localStorage.getItem("biliarLandakMute") === "1"; } catch (e) { /* abaikan */ }
+  function ensureAudio() {
+    if (muted) return;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  function tone(freq, dur, type, vol, slide) {
+    if (muted || !actx) return;
+    var t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function playEvent(s) {
+    var now = performance.now();
+    if (now - lastSound > 40) { lastSound = now; soundCount = 0; }
+    if (soundCount++ > 2) return;
+    var v = Math.min(1, s.v / 1200);
+    if (s.type === "ball") tone(900 + v * 500, 0.05, "triangle", 0.05 + v * 0.25);
+    else if (s.type === "rail") tone(140 + v * 60, 0.08, "sine", 0.05 + v * 0.2);
+    else if (s.type === "pocket") tone(320, 0.22, "sine", 0.3, 90);
+  }
+  function setSoundBtn() {
+    var b = $("btnSound");
+    b.innerHTML = muted ? "&#128263;" : "&#128266;";
+    b.setAttribute("aria-label", muted ? "Nyalakan suara" : "Matikan suara");
+  }
+
+  // ---------- Tata letak ----------
+  function layout() {
+    var rect = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    view.dpr = dpr; view.cw = rect.width; view.ch = rect.height;
+    cv.width = Math.max(1, Math.round(rect.width * dpr)); cv.height = Math.max(1, Math.round(rect.height * dpr));
+    var tw = W + 2 * F, th = H + 2 * F, pad = 6;
+    view.s = Math.min((rect.width - pad * 2) / tw, (rect.height - pad * 2) / th);
+    view.ox = (rect.width - tw * view.s) / 2 + F * view.s;
+    view.oy = (rect.height - th * view.s) / 2 + F * view.s;
+    buildBackground();
+    buildSprites();
+  }
+
+  function tableTransform(c) {
+    var k = view.s * view.dpr;
+    c.setTransform(k, 0, 0, k, view.ox * view.dpr, view.oy * view.dpr);
+  }
+
+  // ---------- Gambar meja (statis, dibuat sekali per ukuran) ----------
+  function buildBackground() {
+    bgCanvas = document.createElement("canvas");
+    bgCanvas.width = cv.width; bgCanvas.height = cv.height;
+    var g = bgCanvas.getContext("2d");
+    tableTransform(g);
+    var rng = C.mulberry32(20270101);
+
+    // Bayangan meja.
+    g.fillStyle = "rgba(0,0,0,0.35)";
+    roundRect(g, -F + 6, -F + 10, W + 2 * F, H + 2 * F, 26); g.fill();
+
+    // Lapangan lumut.
+    var mg = g.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H / 2, H * 0.7);
+    mg.addColorStop(0, "#5f9a43"); mg.addColorStop(0.6, "#467f34"); mg.addColorStop(1, "#2c5a24");
+    g.fillStyle = mg; g.fillRect(-4, -4, W + 8, H + 8);
+    var greens = ["#6fae4c", "#3d7430", "#80bf55", "#335f29", "#5a9440"];
+    for (var i = 0; i < 1400; i++) {
+      g.globalAlpha = 0.12 + rng() * 0.25;
+      g.fillStyle = greens[(rng() * greens.length) | 0];
+      g.beginPath(); g.arc(rng() * W, rng() * H, 1 + rng() * 3.5, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 0.35;
+    for (i = 0; i < 60; i++) {
+      var cx = rng() * W, cy = rng() * H;
+      g.fillStyle = "#8fcc5e";
+      for (var l = 0; l < 3; l++) {
+        var a = l * 2.094 + rng();
+        g.beginPath(); g.arc(cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, 2.6, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.globalAlpha = 0.8;
+    for (i = 0; i < 26; i++) {
+      var fx = rng() < 0.5 ? 8 + rng() * 40 : W - 8 - rng() * 40, fy = 60 + rng() * (H - 120);
+      if (rng() < 0.5) { fx = 60 + rng() * (W - 120); fy = rng() < 0.5 ? 8 + rng() * 30 : H - 8 - rng() * 30; }
+      g.fillStyle = rng() < 0.5 ? "#fff6d8" : "#ffe27a";
+      for (l = 0; l < 5; l++) {
+        var pa = l * 1.2566;
+        g.beginPath(); g.arc(fx + Math.cos(pa) * 2.2, fy + Math.sin(pa) * 2.2, 1.6, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = "#e0a020"; g.beginPath(); g.arc(fx, fy, 1.2, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    // Titik landak dan puncak tumpukan (cincin jamur kecil).
+    g.strokeStyle = "rgba(255,255,230,0.18)"; g.lineWidth = 2;
+    g.beginPath(); g.arc(C.HEAD.x, C.HEAD.y, 6, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([3, 7]); g.beginPath(); g.moveTo(20, C.HEAD.y); g.lineTo(W - 20, C.HEAD.y); g.stroke(); g.setLineDash([]);
+
+    // Bayangan dalam di tepi.
+    var sh = 22;
+    edgeShade(g, 0, 0, W, sh, 0, 0, 0, sh);
+    edgeShade(g, 0, H - sh, W, sh, 0, H, 0, H - sh);
+    edgeShade(g, 0, 0, sh, H, 0, 0, sh, 0);
+    edgeShade(g, W - sh, 0, sh, H, W, 0, W - sh, 0);
+
+    // Bingkai batang kayu.
+    drawLog(g, -F, -F, W + 2 * F, F, true, rng);
+    drawLog(g, -F, H, W + 2 * F, F, true, rng);
+    drawLog(g, -F, 0, F, H, false, rng);
+    drawLog(g, W, 0, F, H, false, rng);
+    var corners = [[-F / 2, -F / 2], [W + F / 2, -F / 2], [-F / 2, H + F / 2], [W + F / 2, H + F / 2]];
+    for (i = 0; i < 4; i++) stump(g, corners[i][0], corners[i][1], F * 0.62);
+
+    // Liang.
+    for (i = 0; i < C.POCKETS.length; i++) burrow(g, C.POCKETS[i]);
+  }
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function edgeShade(g, x, y, w, h, x0, y0, x1, y1) {
+    var gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, "rgba(0,0,0,0.32)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+  }
+  function drawLog(g, x, y, w, h, horiz, rng) {
+    var gr = horiz ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
+    gr.addColorStop(0, "#4a2c15"); gr.addColorStop(0.35, "#8a5a31"); gr.addColorStop(0.55, "#9a6a3c"); gr.addColorStop(1, "#4a2c15");
+    g.fillStyle = gr; roundRect(g, x, y, w, h, Math.min(w, h) / 2); g.fill();
+    g.strokeStyle = "rgba(40,22,10,0.55)"; g.lineWidth = 1.6; g.lineCap = "round";
+    var len = horiz ? w : h, n = Math.floor(len / 9);
+    for (var i = 0; i < n; i++) {
+      var along = 6 + rng() * (len - 12), across = 5 + rng() * ((horiz ? h : w) - 10), seg = 10 + rng() * 26;
+      g.beginPath();
+      if (horiz) { g.moveTo(x + along, y + across); g.quadraticCurveTo(x + along + seg / 2, y + across + (rng() - 0.5) * 4, x + along + seg, y + across); }
+      else { g.moveTo(x + across, y + along); g.quadraticCurveTo(x + across + (rng() - 0.5) * 4, y + along + seg / 2, x + across, y + along + seg); }
+      g.stroke();
+    }
+    // Lumut kecil di atas kayu.
+    g.fillStyle = "rgba(120,180,80,0.5)";
+    for (i = 0; i < n / 3; i++) {
+      var a2 = 6 + rng() * (len - 12), c2 = 3 + rng() * 8;
+      g.beginPath();
+      if (horiz) g.arc(x + a2, y + (rng() < 0.5 ? c2 : h - c2), 1.5 + rng() * 2.5, 0, Math.PI * 2);
+      else g.arc(x + (rng() < 0.5 ? c2 : w - c2), y + a2, 1.5 + rng() * 2.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  function stump(g, x, y, r) {
+    g.fillStyle = "#4a2c15"; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#d8ad72"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(120,72,30,0.6)"; g.lineWidth = 1.2;
+    for (var k = 1; k <= 4; k++) { g.beginPath(); g.arc(x + 0.6, y - 0.4, r * k / 5, 0, Math.PI * 2); g.stroke(); }
+  }
+  function burrow(g, p) {
+    var rg = g.createRadialGradient(p.x, p.y, p.r * 0.6, p.x, p.y, p.r + 14);
+    rg.addColorStop(0, "#7a5230"); rg.addColorStop(0.7, "#5e3d22"); rg.addColorStop(1, "rgba(94,61,34,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(p.x, p.y, p.r + 14, 0, Math.PI * 2); g.fill();
+    var hg = g.createRadialGradient(p.x + 3, p.y + 3, 2, p.x, p.y, p.r - 2);
+    hg.addColorStop(0, "#050302"); hg.addColorStop(0.75, "#1c110a"); hg.addColorStop(1, "#3a2614");
+    g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, p.r - 2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(160,120,80,0.6)";
+    for (var i = 0; i < 7; i++) {
+      var a = i * 0.9 + p.id, d = p.r + 2 + (i % 3) * 3;
+      g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 1.6, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  // ---------- Sprite bola ----------
+  function makeSprite(size, draw) {
+    var k = view.s * view.dpr, c = document.createElement("canvas");
+    c.width = c.height = Math.max(8, Math.ceil(size * k));
+    var g = c.getContext("2d");
+    g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
+    draw(g);
+    return { canvas: c, size: size };
+  }
+  function drupelets(g, base, light, dark) {
+    g.fillStyle = dark; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+    var pts = [[0, 0]];
+    for (var i = 0; i < 6; i++) pts.push([Math.cos(i * 1.047) * 8.2, Math.sin(i * 1.047) * 8.2]);
+    for (i = 0; i < 6; i++) pts.push([Math.cos(i * 1.047 + 0.52) * 12.2, Math.sin(i * 1.047 + 0.52) * 12.2]);
+    for (i = 0; i < pts.length; i++) {
+      var x = pts[i][0], y = pts[i][1], r = i > 6 ? 3.4 : 4.4;
+      var gr = g.createRadialGradient(x - 1.2, y - 1.4, 0.4, x, y, r);
+      gr.addColorStop(0, light); gr.addColorStop(0.55, base); gr.addColorStop(1, dark);
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+  }
+  function buildSprites() {
+    var S = 2 * R + 14;
+    sprites.red = makeSprite(S, function (g) { drupelets(g, "#d2304a", "#ff9aa8", "#7a1020"); });
+    sprites.black = makeSprite(S, function (g) { drupelets(g, "#3b1d4a", "#b28ad0", "#150818"); });
+    sprites.blue = makeSprite(S, function (g) {
+      var gr = g.createRadialGradient(-5, -6, 1, 0, 0, R);
+      gr.addColorStop(0, "#a9c0ff"); gr.addColorStop(0.5, "#4a6fe0"); gr.addColorStop(1, "#1d2f80");
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(230,236,255,0.25)"; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#1a2452";
+      for (var i = 0; i < 5; i++) {
+        var a = i * 1.2566;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - 0.35) * 5, Math.sin(a - 0.35) * 5); g.lineTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+        g.lineTo(Math.cos(a + 0.35) * 5, Math.sin(a + 0.35) * 5); g.closePath(); g.fill();
+      }
+    });
+    sprites.hog = makeSprite(S + 6, function (g) {
+      var i, a;
+      for (i = 0; i < 28; i++) {
+        a = i / 28 * Math.PI * 2;
+        if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.75) continue; // wajah tanpa duri
+        var gr = g.createLinearGradient(Math.cos(a) * 9, Math.sin(a) * 9, Math.cos(a) * (R + 5), Math.sin(a) * (R + 5));
+        gr.addColorStop(0, "#2a190b"); gr.addColorStop(1, "#c39a68");
+        g.fillStyle = gr;
+        g.beginPath();
+        g.moveTo(Math.cos(a - 0.13) * (R - 3), Math.sin(a - 0.13) * (R - 3));
+        g.lineTo(Math.cos(a) * (R + 5), Math.sin(a) * (R + 5));
+        g.lineTo(Math.cos(a + 0.13) * (R - 3), Math.sin(a + 0.13) * (R - 3));
+        g.closePath(); g.fill();
+      }
+      var bg = g.createRadialGradient(-3, -4, 2, 0, 0, R);
+      bg.addColorStop(0, "#7a5230"); bg.addColorStop(1, "#3b2614");
+      g.fillStyle = bg; g.beginPath(); g.arc(0, 0, R - 1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(210,170,120,0.55)"; g.lineWidth = 1;
+      for (i = 0; i < 14; i++) {
+        a = i / 14 * Math.PI * 2 + 0.2;
+        if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.9) continue;
+        g.beginPath(); g.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); g.lineTo(Math.cos(a) * (R - 3), Math.sin(a) * (R - 3)); g.stroke();
+      }
+      g.fillStyle = "#e6c79d"; g.beginPath(); g.ellipse(6, 0, 9, 8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#f2b3a6"; g.beginPath(); g.arc(3, -6.5, 1.6, 0, Math.PI * 2); g.arc(3, 6.5, 1.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#1a1008";
+      g.beginPath(); g.arc(14, 0, 2.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(7.5, -3.4, 1.5, 0, Math.PI * 2); g.arc(7.5, 3.4, 1.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(8, -3.9, 0.5, 0, Math.PI * 2); g.arc(8, 2.9, 0.5, 0, Math.PI * 2); g.fill();
+    });
+  }
+  function drawSprite(sp, x, y, rot) {
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.drawImage(sp.canvas, -sp.size / 2, -sp.size / 2, sp.size, sp.size);
+    ctx.restore();
+  }
+
+  // ---------- HUD dan pesan ----------
+  function updateHud() {
+    if (!game) return;
+    for (var i = 0; i < 2; i++) {
+      $("pn" + i).textContent = game.players[i].name;
+      $("ps" + i).textContent = game.players[i].score;
+      $("pl" + i).classList.toggle("active", !game.over && game.turn === i);
+    }
+    $("left").textContent = C.berriesLeft(game);
+  }
+  function isAiTurn() { return game && game.mode === "ai" && game.turn === 1; }
+  function setHint() {
+    var nm = game ? game.players[game.turn].name : "";
+    if (phase === "aim") {
+      if (drag && drag.active) {
+        hintEl.innerHTML = "Tenaga <b>" + Math.round(aimPower * 100) + "%</b>. Lepas untuk menggulir, kembalikan jari ke titik awal untuk batal.";
+      } else {
+        hintEl.innerHTML = "<b>" + esc(nm) + "</b>: tarik ke belakang di mana saja untuk membidik, lalu lepas.";
+      }
+    } else if (phase === "ai") hintEl.innerHTML = "<b>Badger</b> sedang menghitung sudut…";
+    else if (phase === "rolling") hintEl.textContent = "Landak menggelinding…";
+    else if (phase === "mole") hintEl.innerHTML = "Tikus tanah memindahkan <b>liang emas</b> (poin ×2).";
+    else hintEl.textContent = "";
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function toast(msg, ms) {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 1600);
+  }
+  function popup(x, y, text, color) { effects.push({ kind: "text", x: x, y: y, text: text, color: color || "#fff", t: 0, life: 1.4 }); }
+
+  // ---------- Alur permainan ----------
+  function startGame(mode, level) {
+    ensureAudio();
+    game = C.newGame({ mode: mode, level: level });
+    effects = []; mole = null; ai = null; aiAim = null; drag = null; pendingResult = null;
+    displayGold = game.gold; aimAngle = -Math.PI / 2; hogFace = -Math.PI / 2;
+    showOverlay(null);
+    $("btnResume").hidden = false;
+    updateHud();
+    toast(mode === "ai" ? "Kamu mulai duluan. Pecahkan tumpukan beri!" : "Pemain 1 mulai. Pecahkan tumpukan beri!", 2200);
+    beginTurn();
+  }
+
+  function beginTurn() {
+    if (game.over) return;
+    if (isAiTurn()) {
+      phase = "ai";
+      ai = C.aiPlanner(game, game.level);
+      ai.started = performance.now();
+    } else {
+      phase = "aim";
+    }
+    setHint(); updateHud();
+  }
+
+  function shoot(angle, power) {
+    ensureAudio();
+    C.strike(game, angle, power);
+    hogFace = angle;
+    shotEv = C.newEvents(); acc = 0; seenPocketed = 0;
+    phase = "rolling"; setHint();
+    tone(220, 0.06, "square", 0.08);
+  }
+
+  function endShot() {
+    var res = C.resolveShot(game, shotEv);
+    pendingResult = res;
+    var anyGold = false;
+    for (var i = 0; i < res.items.length; i++) {
+      var it = res.items[i], p = C.POCKETS[it.pocket], px = Math.min(W - 30, Math.max(30, p.x)), py = Math.min(H - 30, Math.max(30, p.y));
+      if (it.hog) popup(px, py, "−" + C.PENALTY, "#ff8a7a");
+      else { popup(px, py - i * 6, "+" + it.pts + (it.gold ? " ×2" : ""), it.gold ? "#ffd54a" : "#ffffff"); if (it.gold) anyGold = true; }
+    }
+    if (anyGold) { tone(880, 0.12, "triangle", 0.2); setTimeout(function () { tone(1320, 0.18, "triangle", 0.18); }, 90); }
+    if (res.scratch) { toast("Landak jatuh ke liang! −" + C.PENALTY + " poin, giliran pindah.", 2000); tone(300, 0.3, "sawtooth", 0.08, 120); }
+    else if (res.keep) toast(anyGold ? "Liang emas! Poin ×2. Main lagi." : "Masuk! Main lagi.", 1500);
+    updateHud();
+    if (res.over) { phase = "over"; setHint(); setTimeout(showGameOver, 900); return; }
+    mole = { pocket: res.moleTo, from: res.moleFrom, t: 0 };
+    phase = "mole"; setHint();
+  }
+
+  function afterMole() {
+    var res = pendingResult; pendingResult = null; mole = null;
+    if (!res.keep) {
+      var nm = game.players[game.turn].name;
+      if (!res.scratch) toast(game.mode === "ai" ? (game.turn === 1 ? "Giliran Badger" : "Giliranmu") : "Giliran " + nm, 1300);
+    }
+    beginTurn();
+  }
+
+  function showGameOver() {
+    var p = game.players, t, txt;
+    if (game.winner === null) { t = "Seri!"; txt = "Skor sama " + p[0].score + " lawan " + p[1].score + "."; }
+    else if (game.mode === "ai") {
+      t = game.winner === 0 ? "Kamu menang!" : "Badger menang";
+      txt = "Kamu " + p[0].score + ", Badger " + p[1].score + ".";
+    } else { t = p[game.winner].name + " menang!"; txt = p[0].name + " " + p[0].score + ", " + p[1].name + " " + p[1].score + "."; }
+    $("overTitle").textContent = t; $("overText").textContent = txt;
+    $("btnResume").hidden = true;
+    showOverlay("ovOver");
+    tone(game.winner === 0 || game.mode === "pvp" ? 660 : 330, 0.4, "triangle", 0.2);
+  }
+
+  function showOverlay(id) {
+    ["ovMenu", "ovHelp", "ovOver"].forEach(function (o) { $(o).classList.toggle("show", o === id); });
+  }
+
+  // ---------- Sentuhan: tarik ke belakang di mana saja ----------
+  function maxDrag() { return Math.max(110, Math.min(260, Math.min(view.cw, view.ch) * 0.34)); }
+  cv.addEventListener("pointerdown", function (e) {
+    if (phase !== "aim" || drag) return;
+    ensureAudio();
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, active: false };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* abaikan */ }
+    e.preventDefault();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.cx = e.clientX; drag.cy = e.clientY;
+    var dx = drag.sx - drag.cx, dy = drag.sy - drag.cy, len = Math.hypot(dx, dy);
+    if (len > 14) { drag.active = true; aimAngle = Math.atan2(dy, dx); }
+    else drag.active = false;
+    aimPower = Math.min(1, Math.max(0, (len - 14) / (maxDrag() - 14)));
+    setHint();
+    e.preventDefault();
+  });
+  function endDrag(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (!cancel && d.active && phase === "aim" && aimPower > 0.02) shoot(aimAngle, aimPower);
+    else if (!cancel && phase === "aim") { hintEl.innerHTML = "Dibatalkan. <b>Tarik lebih jauh</b> ke belakang untuk menggulir."; return; }
+    setHint();
+  }
+  cv.addEventListener("pointerup", function (e) { endDrag(e, false); });
+  cv.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
+  // ---------- Tombol ----------
+  $("btnPvp").onclick = function () { startGame("pvp"); };
+  $("btnAiEasy").onclick = function () { startGame("ai", "santai"); };
+  $("btnAiHard").onclick = function () { startGame("ai", "cerdik"); };
+  $("btnHelp1").onclick = function () { showOverlay("ovHelp"); };
+  $("btnHelpClose").onclick = function () { showOverlay("ovMenu"); };
+  $("btnResume").onclick = function () { resume(); };
+  $("btnAgain").onclick = function () { startGame(game.mode, game.level); };
+  $("btnToMenu").onclick = function () { pausedPhase = null; showOverlay("ovMenu"); };
+  $("btnMenu").onclick = function () {
+    if (phase === "menu") { showOverlay("ovMenu"); return; }
+    pausedPhase = phase; phase = "menu"; drag = null;
+    $("btnResume").hidden = !game || game.over;
+    showOverlay("ovMenu");
+  };
+  $("btnSound").onclick = function () {
+    muted = !muted;
+    try { localStorage.setItem("biliarLandakMute", muted ? "1" : "0"); } catch (e) { /* abaikan */ }
+    setSoundBtn(); if (!muted) { ensureAudio(); tone(660, 0.08, "triangle", 0.15); }
+  };
+  function resume() {
+    showOverlay(null);
+    if (pausedPhase) { phase = pausedPhase; pausedPhase = null; lastT = performance.now(); }
+    setHint();
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if ($("ovHelp").classList.contains("show")) { $("btnHelpClose").click(); return; }
+      if (phase === "menu" && pausedPhase) resume(); else $("btnMenu").click();
+    }
+  });
+  window.addEventListener("resize", function () { layout(); });
+
+  // ---------- Loop ----------
+  function frame(t) {
+    var dt = Math.min(0.05, Math.max(0, (t - lastT) / 1000)); lastT = t;
+    if (phase === "rolling") {
+      acc += dt;
+      var steps = 0;
+      while (acc >= C.SUB && steps < 60) { C.stepWorld(game, C.SUB, shotEv); acc -= C.SUB; steps++; }
+      for (var i = 0; i < shotEv.sounds.length; i++) playEvent(shotEv.sounds[i]);
+      shotEv.sounds.length = 0;
+      while (seenPocketed < shotEv.pocketed.length) {
+        var pk = shotEv.pocketed[seenPocketed++];
+        effects.push({ kind: "sink", type: pk.kind === "hog" ? "hog" : pk.type, x: pk.x, y: pk.y, p: C.POCKETS[pk.pocket], t: 0, life: 0.35 });
+      }
+      if (C.allStopped(game)) endShot();
+    } else if (phase === "ai" && ai) {
+      var done = ai.step(9, function () { return performance.now(); });
+      if (done && performance.now() - ai.started > 450) {
+        var r = ai.result, h = C.hogOf(game);
+        aiAim = { from: hogFace, to: r.angle, power: r.power, t: 0 };
+        ai = null;
+        h && (aimAngle = hogFace);
+      }
+    }
+    if (aiAim && phase === "ai") {
+      aiAim.t += dt;
+      var k = Math.min(1, aiAim.t / 0.7), e2 = k * k * (3 - 2 * k);
+      var diff = Math.atan2(Math.sin(aiAim.to - aiAim.from), Math.cos(aiAim.to - aiAim.from));
+      aimAngle = aiAim.from + diff * e2; aimPower = aiAim.power * e2;
+      if (aiAim.t > 1.05) { var a = aiAim; aiAim = null; shoot(a.to, a.power); }
+    }
+    if (phase === "mole" && mole) {
+      mole.t += dt;
+      if (mole.t > 0.45 && displayGold !== mole.pocket) { displayGold = mole.pocket; tone(1200, 0.06, "square", 0.05); setTimeout(function () { tone(1500, 0.05, "square", 0.04); }, 70); }
+      if (mole.t > 1.25) afterMole();
+    }
+    // Wajah landak menghadap arah bidik saat diam.
+    if ((phase === "aim" && drag && drag.active) || (phase === "ai" && aiAim)) {
+      var dd = Math.atan2(Math.sin(aimAngle - hogFace), Math.cos(aimAngle - hogFace));
+      hogFace += dd * Math.min(1, dt * 14);
+    }
+    for (var j = effects.length - 1; j >= 0; j--) { effects[j].t += dt; if (effects[j].t > effects[j].life) effects.splice(j, 1); }
+    draw(t / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  function draw(time) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
+    if (!game) return;
+    tableTransform(ctx);
+    var i, b, p;
+
+    // Liang emas.
+    p = C.POCKETS[displayGold];
+    var pulse = 0.5 + 0.5 * Math.sin(time * 4);
+    ctx.save();
+    ctx.shadowColor = "rgba(255,213,74,0.9)"; ctx.shadowBlur = 14 + pulse * 10;
+    ctx.strokeStyle = "rgba(255,213,74," + (0.75 + pulse * 0.25) + ")"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#ffd54a"; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var lx = Math.min(W - 24, Math.max(24, p.x)) + (p.x < W / 2 ? 30 : -30), ly = Math.min(H - 18, Math.max(18, p.y)) + (p.y < 10 ? 26 : (p.y > H - 10 ? -26 : 0));
+    ctx.fillText("×2", lx, ly);
+    for (i = 0; i < 4; i++) {
+      var sa = time * 1.6 + i * 1.57, sr = p.r + 8;
+      ctx.fillStyle = "rgba(255,240,170," + (0.4 + 0.6 * Math.abs(Math.sin(time * 3 + i))) + ")";
+      ctx.beginPath(); ctx.arc(p.x + Math.cos(sa) * sr, p.y + Math.sin(sa) * sr, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (mole) drawMole(mole);
+
+    // Bola yang sedang jatuh ke liang.
+    for (i = 0; i < effects.length; i++) {
+      var ef = effects[i];
+      if (ef.kind !== "sink") continue;
+      var k = ef.t / ef.life, sx = ef.x + (ef.p.x - ef.x) * k, sy = ef.y + (ef.p.y - ef.y) * k, sc = 1 - k * 0.8;
+      var sp = sprites[ef.type];
+      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.translate(sx, sy); ctx.scale(sc, sc);
+      ctx.drawImage(sp.canvas, -sp.size / 2, -sp.size / 2, sp.size, sp.size); ctx.restore();
+    }
+
+    // Bayangan lalu bola.
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    for (i = 0; i < game.balls.length; i++) {
+      b = game.balls[i]; if (!b.alive) continue;
+      ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 4.5, R * 0.98, R * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    var hog = null;
+    for (i = 0; i < game.balls.length; i++) {
+      b = game.balls[i]; if (!b.alive) continue;
+      if (b.kind === "hog") { hog = b; continue; }
+      drawSprite(sprites[b.type], b.x, b.y, (b.rot || 0) * 0.35 + b.x * 0.01);
+    }
+
+    var aiming = (phase === "aim" && drag && drag.active) || (phase === "ai" && aiAim);
+    if (hog && aiming) drawAim(hog);
+    if (hog) {
+      var moving = hog.vx !== 0 || hog.vy !== 0;
+      if (moving) hogFace = Math.atan2(hog.vy, hog.vx);
+      drawSprite(sprites.hog, hog.x, hog.y, hogFace + (moving ? hog.rot * 0.5 : 0));
+      if (phase === "aim" && !aiming) {
+        ctx.strokeStyle = "rgba(255,255,255," + (0.25 + 0.25 * pulse) + ")"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hog.x, hog.y, R + 8 + pulse * 3, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Teks poin melayang.
+    for (i = 0; i < effects.length; i++) {
+      var tx = effects[i];
+      if (tx.kind !== "text") continue;
+      var kk = tx.t / tx.life;
+      ctx.globalAlpha = Math.min(1, 2.2 * (1 - kk));
+      ctx.font = "800 26px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.6)";
+      ctx.strokeText(tx.text, tx.x, tx.y - kk * 50); ctx.fillStyle = tx.color; ctx.fillText(tx.text, tx.x, tx.y - kk * 50);
+      ctx.globalAlpha = 1;
+    }
+
+    // Pita ketapel di layar (koordinat layar).
+    if (drag && phase === "aim") {
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      var r0 = cv.getBoundingClientRect();
+      var x0 = drag.sx - r0.left, y0 = drag.sy - r0.top, x1 = drag.cx - r0.left, y1 = drag.cy - r0.top;
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 3; ctx.setLineDash([2, 6]);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(x0, y0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0, y0, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = powerColor(aimPower); ctx.beginPath(); ctx.arc(x1, y1, 9, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function powerColor(p) { return p < 0.5 ? "rgb(" + Math.round(120 + 270 * p) + ",220,90)" : "rgb(255," + Math.round(220 - 260 * (p - 0.5)) + ",80)"; }
+
+  function drawAim(hog) {
+    var pv = C.aimPreview(game.balls, aimAngle);
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,240,0.85)"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 7]);
+    ctx.lineDashOffset = -performance.now() / 40;
+    ctx.beginPath(); ctx.moveTo(hog.x, hog.y); ctx.lineTo(pv.x, pv.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pv.x, pv.y, R, 0, Math.PI * 2); ctx.stroke();
+    if (pv.kind === "ball") {
+      ctx.strokeStyle = "rgba(255,213,74,0.9)"; ctx.lineWidth = 3;
+      var L = 40 + 110 * aimPower;
+      ctx.beginPath(); ctx.moveTo(pv.target.x, pv.target.y); ctx.lineTo(pv.target.x + pv.ox * L, pv.target.y + pv.oy * L); ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(255,255,240,0.45)"; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(pv.x, pv.y); ctx.lineTo(pv.x + pv.rx * 70, pv.y + pv.ry * 70); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // Busur tenaga di sekitar landak.
+    ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath(); ctx.arc(hog.x, hog.y, R + 11, -Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+    ctx.strokeStyle = powerColor(aimPower);
+    ctx.beginPath(); ctx.arc(hog.x, hog.y, R + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, aimPower)); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMole(m) {
+    var p = C.POCKETS[m.pocket], t = m.t, up;
+    if (t < 0.35) up = t / 0.35; else if (t < 0.95) up = 1; else up = Math.max(0, 1 - (t - 0.95) / 0.3);
+    var cx = Math.min(W + 2, Math.max(-2, p.x)), cy = Math.min(H + 2, Math.max(-2, p.y));
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 16, 0, Math.PI * 2); ctx.clip();
+    var rise = (1 - up) * 26, bob = Math.sin(t * 20) * 1.2 * up;
+    ctx.translate(cx, cy + rise + bob);
+    ctx.fillStyle = "#6b5a52"; ctx.beginPath(); ctx.ellipse(0, 0, 15, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#8a776d"; ctx.beginPath(); ctx.ellipse(0, 3, 9, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f2a0a8"; ctx.beginPath(); ctx.ellipse(0, 6, 4.5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1a1210"; ctx.beginPath(); ctx.arc(-5.5, -3, 1.6, 0, Math.PI * 2); ctx.arc(5.5, -3, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f4d7c8";
+    ctx.beginPath(); ctx.ellipse(-12, 9, 5, 3, -0.4, 0, Math.PI * 2); ctx.ellipse(12, 9, 5, 3, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (up > 0.6) {
+      ctx.fillStyle = "rgba(140,100,60," + (up - 0.6) * 2 + ")";
+      for (var i = 0; i < 6; i++) {
+        var a = i * 1.05 + t * 3, d = p.r + 6 + Math.sin(t * 9 + i) * 3;
+        ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  // ---------- Mulai ----------
+  setSoundBtn();
+  layout();
+  hintEl.textContent = "Pilih mode untuk mulai.";
+  requestAnimationFrame(function (t) { lastT = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>

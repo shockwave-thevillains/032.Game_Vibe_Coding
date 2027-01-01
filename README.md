@@ -28,6 +28,7 @@ lalu buka http://localhost:8000.
 |---|---|---|
 | Toast vs Egg | `games/toast-vs-egg/` | Balap kart 3D, solo melawan 6 AI atau berdua di satu keyboard. Butuh keyboard, belum bisa di HP. |
 | Parkir Jago 3D | `games/parkir-jago-3d/` | Simulator parkir 3D, 100 level, 10 mobil manual (kopling, rem, gas) dan 5 matic, kamera atas, belakang, dan kabin setir kanan. Butuh keyboard, belum bisa di HP. |
+| Biliar Landak | `games/biliar-landak/` | Biliar di meja lumut berbingkai batang kayu: landak meringkuk jadi bola putih, tarik ke belakang di mana saja lalu lepas. Liang emas bernilai ganda dipindah tikus tanah, landak masuk liang −3. Berdua di satu layar atau lawan badger. Bisa di HP. |
 
 ## Kerja bersama agen AI
 

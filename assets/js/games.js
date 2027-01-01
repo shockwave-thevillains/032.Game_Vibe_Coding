@@ -61,5 +61,18 @@ window.GAMES = [
       "\n" +
       "Iterasi 2:\n" +
       "nama asli"
+  },
+  {
+    slug: "biliar-landak",
+    title: "Biliar Landak",
+    tags: ["skor", "berdua", "otak"],
+    url: "games/biliar-landak/",
+    thumb: "games/biliar-landak/thumb.svg",
+    color: "#CDEBB0",
+    creator: "Claude",
+    isNew: true,
+    prompt:
+      "sekarang game selanjutnya\n" +
+      "Make a pool game where the cue ball is a curled-up hedgehog and the table is a mossy clearing with a log frame. I drag back anywhere to aim and let go to roll him into a pile of berries, knocking them down burrows for points. A mole keeps moving one golden burrow that pays double. Losing the hedgehog down a hole costs me. Play a friend on one screen or a clever badger. Put it all in one HTML file that suits a thumb. It should open in a browser with no setup and show the controls on screen."
   }
 ];
