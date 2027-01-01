@@ -24,7 +24,8 @@ window.CATEGORIES = [
   { id: "cepat", label: "Cepat 1 menit" },
   { id: "otak", label: "Asah otak" },
   { id: "skor", label: "Adu skor" },
-  { id: "berdua", label: "Main berdua" }
+  { id: "berdua", label: "Main berdua" },
+  { id: "santai", label: "Santai" }
 ];
 
 window.GAMES = [
@@ -90,5 +91,17 @@ window.GAMES = [
     prompt:
       "https://claudecodegames.com/game/dinosaur-game/\n" +
       "buat game kaya gini dan nanti masukkan ke repo tersebut"
+  },
+  {
+    slug: "kelok-tenang",
+    title: "Kelok Tenang",
+    tags: ["santai"],
+    url: "games/kelok-tenang/",
+    thumb: "games/kelok-tenang/thumb.svg",
+    color: "#FFC9A0",
+    creator: "Claude",
+    isNew: true,
+    prompt:
+      "Make a quiet driving game with no race and no finish. A small car follows an endless country road that builds itself ahead, through flower hills, coast and snow, while the sky moves from sunset to night. I can steer with the arrow keys or press one key for cruise control and just watch. Add a radio with soft tunes made in code and a few paint colors for the car. Put it all in one HTML file, with touch steering for a phone. It should open in a browser with no setup and show the controls on screen."
   }
 ];

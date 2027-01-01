@@ -1,0 +1,216 @@
+// Uji asap tanpa browser: menjalankan index.html (core + three.js + game) di node dengan DOM,
+// renderer WebGL, dan Web Audio tiruan, lalu "menyetir" beberapa menit. Tidak menggambar apa pun;
+// hanya memastikan dunia, mobil, langit, radio, dan tombol berjalan tanpa error.
+//   node games/kelok-tenang/tests/smoke.test.js
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const script = (id) => {
+  const m = html.match(new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>'));
+  assert(m, "script " + id + " tidak ada");
+  return m[1];
+};
+const idsInHtml = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+const game = script("game");
+for (const m of game.matchAll(/\$\("([^"]+)"\)|on\("([^"]+)"/g)) {
+  const id = m[1] || m[2];
+  assert(idsInHtml.has(id), "elemen #" + id + " dipakai game.js tapi tidak ada di HTML");
+}
+
+// ---------- DOM tiruan ----------
+function ctx2d() {
+  const grad = { addColorStop() {} };
+  return new Proxy({}, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (k === "createLinearGradient" || k === "createRadialGradient") return () => grad;
+      if (k === "getImageData") return () => ({ data: new Uint8ClampedArray(4) });
+      return () => {};
+    },
+    set(t, k, v) { t[k] = v; return true; }
+  });
+}
+const elements = {};
+function makeEl(tag, id) {
+  const listeners = {};
+  const cls = new Set();
+  const el = {
+    tagName: (tag || "div").toUpperCase(), id, textContent: "", style: {}, dataset: {}, children: [], width: 300, height: 150, title: "",
+    classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => { (on === undefined ? !cls.has(c) : on) ? cls.add(c) : cls.delete(c); } },
+    get className() { return [...cls].join(" "); }, set className(v) { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach((c) => cls.add(c)); },
+    setAttribute() {}, appendChild(c) { this.children.push(c); allEls.push(c); return c; }, blur() {}, focus() {},
+    setPointerCapture() {}, releasePointerCapture() {},
+    getContext: () => ctx2d(),
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    removeEventListener() {},
+    fire(type, ev) { (listeners[type] || []).forEach((fn) => fn(Object.assign({ preventDefault() {}, currentTarget: el, pointerId: 1 }, ev))); }
+  };
+  return el;
+}
+const allEls = [];
+for (const m of html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"([^>]*)>/g)) {
+  const el = makeEl(m[1], m[2]);
+  const dk = (m[0].match(/data-k="([^"]+)"/) || [])[1];
+  if (dk) el.dataset.k = dk;
+  elements[m[2]] = el; allEls.push(el);
+}
+const winListeners = {}, docListeners = {};
+const document = {
+  getElementById: (id) => elements[id] || null,
+  createElement: (tag) => makeEl(tag),
+  createElementNS: (ns, tag) => makeEl(tag),
+  querySelectorAll: (sel) => {
+    if (sel === "[data-k]") return allEls.filter((e) => e.dataset && e.dataset.k);
+    if (sel === ".swatch") return allEls.filter((e) => e.classList.contains("swatch"));
+    throw new Error("selector tak dikenal: " + sel);
+  },
+  addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
+  body: makeEl("body"),
+  hidden: false
+};
+
+// ---------- Web Audio tiruan ----------
+const audioStats = { osc: 0, badRamp: 0 };
+let sandbox;
+function Param(v) {
+  return {
+    value: v,
+    setValueAtTime(x, t) { chk(x, t); this.value = x; },
+    linearRampToValueAtTime(x, t) { chk(x, t); },
+    exponentialRampToValueAtTime(x, t) { chk(x, t); if (!(x > 0)) audioStats.badRamp++; },
+    setTargetAtTime(x, t, c) { chk(x, t); assert(c > 0); },
+    cancelScheduledValues() {}
+  };
+}
+function chk(x, t) { assert(Number.isFinite(x), "nilai audio tidak hingga: " + x); assert(Number.isFinite(t) && t >= 0, "waktu audio salah: " + t); }
+function Node(extra) { return Object.assign({ connect(d) { assert(d, "connect ke undefined"); return d; }, disconnect() {} }, extra); }
+class FakeAudioContext {
+  constructor() { sandbox.__actx = this; this.startMs = nowMs; this.currentTime = 0; this.sampleRate = 44100; this.state = "running"; this.destination = Node({}); }
+  createGain() { return Node({ gain: Param(1) }); }
+  createOscillator() {
+    audioStats.osc++;
+    return Node({ type: "sine", frequency: Param(440), detune: Param(0), start(t) { chk(0, t || 0); this._t = t || 0; }, stop(t) { assert(t >= (this._t || 0), "stop sebelum start"); } });
+  }
+  createBiquadFilter() { return Node({ type: "lowpass", frequency: Param(350), Q: Param(1) }); }
+  createBufferSource() { return Node({ buffer: null, loop: false, start() {}, stop() {} }); }
+  createBuffer(ch, len) { assert(len > 0 && Number.isInteger(len), "panjang buffer salah: " + len); const d = []; for (let i = 0; i < ch; i++) d.push(new Float32Array(len)); return { getChannelData: (i) => d[i] }; }
+  createConvolver() { return Node({ buffer: null }); }
+  createDynamicsCompressor() { return Node({}); }
+  suspend() { this.state = "suspended"; }
+  resume() { this.state = "running"; }
+}
+
+// ---------- jendela & renderer tiruan ----------
+let nowMs = 0;
+const store = {};
+let renders = 0;
+sandbox = {
+  console, Math, Date, JSON, Float32Array, Float64Array, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array, Uint8ClampedArray,
+  ArrayBuffer, DataView, Map, Set, WeakMap, WeakSet, Proxy, Reflect, Symbol, Promise, Error, TypeError, RangeError, Array, Object, Number, String, Boolean, parseInt, parseFloat, isNaN, isFinite,
+  document,
+  navigator: { maxTouchPoints: 0, userAgent: "node" },
+  innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+  performance: { now: () => nowMs },
+  requestAnimationFrame: () => 0,
+  setTimeout: (fn) => { pending.push(fn); return pending.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+  addEventListener(t, fn) { (winListeners[t] = winListeners[t] || []).push(fn); },
+  AudioContext: FakeAudioContext,
+  __KELOK_TEST__: {
+    seed: 4242,
+    renderer: (canvas) => ({
+      domElement: canvas, shadowMap: {}, setPixelRatio() {}, setSize() {},
+      render(scene, camera) {
+        renders++;
+        scene.updateMatrixWorld();
+        const p = camera.position;
+        assert(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z), "posisi kamera NaN");
+      }
+    })
+  }
+};
+const pending = [];
+sandbox.window = sandbox;
+sandbox.self = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(script("core"), sandbox, { filename: "core.js" });
+vm.runInContext(script("three"), sandbox, { filename: "three.js" });
+vm.runInContext(script("game"), sandbox, { filename: "game.js" });
+const H = sandbox.__KELOK_TEST__.hooks;
+assert(H, "hook uji tidak terpasang");
+assert(H.tiles.size > 0, "tidak ada ubin medan di awal");
+assert(H.chunks.size > 0, "tidak ada potongan jalan di awal");
+
+const key = (type, code) => (winListeners[type] || []).forEach((fn) => fn({ code, repeat: false, preventDefault() {} }));
+function run(seconds) {
+  const n = Math.round(seconds * 60);
+  for (let i = 0; i < n; i++) {
+    nowMs += 1000 / 60;
+    if (sandbox.__actx) sandbox.__actx.currentTime = (nowMs - sandbox.__actx.startMs) / 1000;
+    H.frame(nowMs);
+    while (pending.length) pending.shift()();
+  }
+}
+// menu (mode pamer) berjalan sendiri
+run(3);
+assert(H.car.s > 30, "mobil tidak bergerak di belakang menu");
+// mulai lewat tombol
+elements.start.fire("click");
+assert(H.state.started, "permainan tidak mulai");
+assert(H.audio.ready, "audio tidak dinyalakan saat mulai");
+// gas manual
+key("keydown", "ArrowUp"); run(6); key("keyup", "ArrowUp");
+assert(H.car.v > 12, "gas tidak menambah kecepatan: " + H.car.v);
+// setir kiri-kanan
+key("keydown", "ArrowLeft"); run(1); key("keyup", "ArrowLeft");
+key("keydown", "ArrowRight"); run(1); key("keyup", "ArrowRight");
+// cruise & ganti-ganti
+key("keydown", "Space"); key("keyup", "Space");
+assert(H.car.cruise, "cruise tidak menyala");
+key("keydown", "ArrowUp"); key("keyup", "ArrowUp");
+const cv = H.car.cruiseV;
+for (const c of ["KeyR", "KeyR", "KeyR", "KeyR", "KeyR", "KeyP", "KeyV", "KeyV", "KeyV", "KeyM", "KeyM", "KeyH", "KeyH"]) { key("keydown", c); key("keyup", c); run(0.2); }
+// tombol layar
+for (const id of ["btnRadio", "btnPaint", "btnCam", "btnSound", "btnSound"]) elements[id].fire("click");
+elements.tLeft.fire("pointerdown"); run(0.5); elements.tLeft.fire("pointerup");
+elements.tGas.fire("pointerdown"); elements.tGas.fire("pointerup");
+assert(H.car.cruiseV > cv, "tombol gas tidak menaikkan cruise");
+// jeda & lanjut
+elements.btnMenu.fire("click"); const sP = H.car.s; run(1); assert.strictEqual(H.car.s, sP, "mobil bergerak saat jeda");
+key("keydown", "Escape");
+assert(!H.state.paused, "Esc tidak melanjutkan");
+
+// menyetir lama dengan cruise: lewati semua bioma dan satu siklus langit
+const seen = new Set(), tod = new Set();
+let maxTiles = 0, maxChunks = 0, maxLight = 0, offroad = 0;
+const childCounts = [];
+const t0 = Date.now();
+for (let m = 0; m < 12; m++) {
+  for (let k = 0; k < 6; k++) {
+    run(10);
+    seen.add(H.road.biomeIndexAt(H.car.s));
+    tod.add(elements.tod.textContent);
+    maxTiles = Math.max(maxTiles, H.tiles.size);
+    maxChunks = Math.max(maxChunks, H.chunks.size);
+    maxLight = Math.max(maxLight, H.lighthouses.length);
+    if (H.car.offroad) offroad++;
+  }
+  childCounts.push(H.scene.children.length);
+}
+const secs = (Date.now() - t0) / 1000;
+console.log("jarak", (H.car.odo / 1000).toFixed(1), "km | bioma", [...seen].join(","), "| waktu", [...tod].join(","),
+  "| ubin maks", maxTiles, "| potongan jalan maks", maxChunks, "| mercusuar maks", maxLight, "| render", renders,
+  "| osilator", audioStats.osc, "| anak adegan", childCounts.join(" "), "| " + secs.toFixed(1) + " dtk nyata untuk 12 menit");
+assert.strictEqual(audioStats.badRamp, 0, "exponentialRamp ke 0 atau negatif");
+assert(seen.size === 3, "tidak semua bioma terlewati: " + [...seen]);
+assert(tod.has("Malam") && tod.has("Senja"), "langit tidak sampai senja dan malam");
+assert(offroad === 0, "cruise keluar jalan");
+assert(maxTiles < 200, "ubin terlalu banyak: " + maxTiles);
+const last = childCounts.slice(-4);
+assert(Math.max(...last) - Math.min(...last) < 80, "jumlah objek adegan terus bertambah (bocor?): " + childCounts);
+console.log("OK uji asap");

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b2d5e">
+<title>Kelok Tenang · berkendara santai tanpa garis akhir</title>
+<style>
+  :root { --glass: rgba(20, 22, 48, 0.42); --line: rgba(255, 255, 255, 0.18); --ink: #fffaf2; --soft: rgba(255, 250, 242, 0.72); --warm: #ffcf8a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1f3f; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .panel { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #topLeft { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #back { color: var(--soft); text-decoration: none; font-size: 13px; padding: 6px 11px; }
+  #back:hover { color: var(--ink); }
+  #place { padding: 9px 14px 10px; min-width: 150px; }
+  #biome { font-weight: 800; font-size: 17px; letter-spacing: 0.2px; }
+  #meta { font-size: 13px; color: var(--soft); margin-top: 2px; }
+  #topRight { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; }
+  .ibtn { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 14px; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; }
+  .ibtn:hover { background: rgba(40, 44, 90, 0.6); }
+  #radioName { font-size: 13px; font-weight: 700; color: var(--warm); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #speedo { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); padding: 8px 18px 10px; text-align: center; min-width: 128px; }
+  #speed { font-size: 34px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #speedo .unit { font-size: 12px; color: var(--soft); margin-top: 2px; }
+  #cruiseBadge { margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: var(--soft); }
+  #cruiseBadge.on { background: #ffcf8a; color: #3b2a1a; }
+
+  #keys { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(112px, calc(env(safe-area-inset-bottom) + 100px)); font-size: 13px; color: var(--soft); padding: 7px 14px; white-space: nowrap; }
+  #keys b { color: var(--ink); font-weight: 800; }
+
+  #toast { position: absolute; left: 50%; top: 76px; transform: translate(-50%, -8px); padding: 9px 16px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.35s, transform 0.35s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(34px, 7vw, 68px); font-weight: 900; letter-spacing: 1px; color: #fff8ee;
+    text-shadow: 0 4px 30px rgba(20, 10, 40, 0.55); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+  #banner.show { opacity: 1; }
+
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  body.touch #keys { display: none; }
+  .tbtn { position: absolute; width: 74px; height: 74px; border-radius: 22px; font-size: 26px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .tbtn.held { background: rgba(255, 207, 138, 0.45); }
+  #tLeft { left: max(16px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); }
+  #tRight { left: calc(max(16px, env(safe-area-inset-left)) + 86px); bottom: max(22px, env(safe-area-inset-bottom)); }
+  #tGas { right: max(16px, env(safe-area-inset-right)); bottom: calc(max(22px, env(safe-area-inset-bottom)) + 86px); width: 64px; height: 64px; font-size: 22px; }
+  #tBrake { right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 64px; height: 64px; font-size: 22px; }
+  #tCruise { position: absolute; right: calc(max(16px, env(safe-area-inset-right)) + 76px); bottom: max(32px, env(safe-area-inset-bottom)); height: 46px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 800; }
+  #tCruise.on { background: #ffcf8a; color: #3b2a1a; }
+  body.touch #speedo { bottom: auto; top: max(70px, calc(env(safe-area-inset-top) + 60px)); left: auto; right: max(14px, env(safe-area-inset-right)); transform: none; padding: 6px 12px 8px; min-width: 96px; }
+  body.touch #speed { font-size: 26px; }
+
+  body.zen #hud > *:not(#banner):not(#toast) { opacity: 0; pointer-events: none; }
+  body.zen #hud { cursor: none; }
+
+  /* menu */
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px;
+    background: radial-gradient(ellipse at 50% 30%, rgba(255, 190, 130, 0.18), rgba(20, 20, 50, 0.55) 70%); transition: opacity 0.5s; z-index: 5; }
+  #menu.hidden { opacity: 0; pointer-events: none; }
+  .card { width: min(540px, 100%); max-height: calc(100% - 20px); overflow: auto; padding: 26px 26px 20px; border-radius: 26px; background: rgba(24, 24, 56, 0.6); }
+  h1 { margin: 0; font-size: clamp(36px, 8vw, 54px); font-weight: 900; letter-spacing: 0.5px; line-height: 1;
+    background: linear-gradient(90deg, #ffe4b0, #ffb38a 45%, #d7a6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 10px 0 18px; color: var(--soft); font-size: 15px; line-height: 1.5; }
+  .label { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; color: var(--soft); text-transform: uppercase; margin-bottom: 8px; }
+  #swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15); }
+  .swatch.on { border-color: #fff; transform: scale(1.08); }
+  #paintName { margin-top: 6px; font-size: 13px; color: var(--warm); font-weight: 700; min-height: 18px; }
+  #start { margin-top: 18px; width: 100%; height: 54px; border: 0; border-radius: 16px; font-size: 18px; font-weight: 900; color: #3a2414;
+    background: linear-gradient(90deg, #ffd79a, #ffa978); box-shadow: 0 8px 24px rgba(255, 150, 100, 0.35); }
+  #start:hover { filter: brightness(1.05); }
+  table.ctl { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
+  table.ctl td { padding: 5px 0; color: var(--soft); vertical-align: top; }
+  table.ctl td:first-child { color: var(--ink); font-weight: 800; white-space: nowrap; padding-right: 14px; width: 1%; }
+  kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2); font: inherit; font-size: 13px; text-align: center; }
+  .touchOnly { display: none; }
+  body.touch .touchOnly { display: table-row; }
+  body.touch .keyOnly { display: none; }
+  body.embed #back, body.embed .foot { display: none; }
+  .foot { margin-top: 14px; font-size: 12px; color: rgba(255, 250, 242, 0.5); line-height: 1.5; }
+  .foot a { color: rgba(255, 250, 242, 0.7); }
+  @media (max-width: 560px) { #radioName { display: none; } .ibtn { height: 40px; min-width: 40px; padding: 0 10px; } #place { min-width: 0; } }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Pemandangan jalan desa 3D"></canvas>
+
+<div id="hud">
+  <div id="topLeft">
+    <a id="back" class="panel" href="../../">← Semua game</a>
+    <div id="place" class="panel"><div id="biome">Bukit Bunga</div><div id="meta"><span id="tod">Sore</span> · <span id="odo">0,0 km</span></div></div>
+  </div>
+  <div id="topRight">
+    <button id="btnRadio" class="ibtn panel" title="Ganti stasiun radio (R)">📻 <span id="radioName">Teh Sore FM</span></button>
+    <button id="btnPaint" class="ibtn panel" title="Ganti cat mobil (P)">🎨</button>
+    <button id="btnCam" class="ibtn panel" title="Ganti kamera (V)">🎥</button>
+    <button id="btnSound" class="ibtn panel" title="Suara (M)">🔊</button>
+    <button id="btnMenu" class="ibtn panel" title="Jeda (Esc)">☰</button>
+  </div>
+  <div id="speedo" class="panel"><div id="speed">0</div><div class="unit">km/j</div><div id="cruiseBadge">MANUAL</div></div>
+  <div id="keys" class="panel"><b>← →</b> setir · <b>↑</b> gas · <b>↓</b> rem · <b>Spasi</b> cruise · <b>R</b> radio · <b>P</b> cat · <b>V</b> kamera · <b>M</b> suara · <b>H</b> sembunyikan</div>
+  <div id="touch">
+    <button id="tLeft" class="tbtn panel" data-k="left" aria-label="Setir kiri">◀</button>
+    <button id="tRight" class="tbtn panel" data-k="right" aria-label="Setir kanan">▶</button>
+    <button id="tGas" class="tbtn panel" data-k="gas" aria-label="Gas">▲</button>
+    <button id="tBrake" class="tbtn panel" data-k="brake" aria-label="Rem">▼</button>
+    <button id="tCruise" class="panel">Cruise</button>
+  </div>
+  <div id="toast" class="panel"></div>
+  <div id="banner"></div>
+</div>
+
+<div id="menu">
+  <div class="card panel">
+    <h1>Kelok Tenang</h1>
+    <p class="tag">Jalan desa yang terus tumbuh di depanmu: bukit bunga, pesisir, lalu padang salju, sementara langit pelan-pelan berganti dari senja ke malam. Tanpa balapan, tanpa garis akhir.</p>
+    <div class="label">Warna mobil</div>
+    <div id="swatches"></div>
+    <div id="paintName"></div>
+    <button id="start">Mulai jalan</button>
+    <table class="ctl">
+      <tr class="keyOnly"><td><kbd>←</kbd> <kbd>→</kbd></td><td>Setir</td></tr>
+      <tr class="keyOnly"><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Gas dan rem. Saat cruise menyala: naik atau turun 5 km/j</td></tr>
+      <tr class="keyOnly"><td><kbd>Spasi</kbd></td><td>Cruise: mobil menjaga lajur dan kecepatan sendiri, kamu tinggal menonton</td></tr>
+      <tr class="keyOnly"><td><kbd>R</kbd> <kbd>P</kbd> <kbd>V</kbd></td><td>Ganti stasiun radio, cat mobil, dan kamera</td></tr>
+      <tr class="keyOnly"><td><kbd>M</kbd> <kbd>H</kbd> <kbd>Esc</kbd></td><td>Suara, sembunyikan tampilan, jeda</td></tr>
+      <tr class="touchOnly"><td>◀ ▶</td><td>Tahan untuk menyetir</td></tr>
+      <tr class="touchOnly"><td>▲ ▼</td><td>Gas dan rem, atau atur kecepatan cruise</td></tr>
+      <tr class="touchOnly"><td>Cruise</td><td>Mobil menyetir sendiri. Sudah menyala saat mulai</td></tr>
+      <tr class="touchOnly"><td>📻 🎨 🎥</td><td>Radio, cat mobil, kamera</td></tr>
+    </table>
+    <div class="foot">Lalu lintas lajur kiri, seperti di Indonesia. Musik radio dibuat langsung oleh kode (Web Audio), jadi tiap perjalanan sedikit berbeda. Dibuat oleh Claude dengan three.js (lisensi MIT).</div>
+  </div>
+</div>
+
+<script id="core">
+/*CORE*/
+</script>
+<script id="three">
+/*THREE*/
+</script>
+<script id="game">
+/*GAME*/
+</script>
+</body>
+</html>
