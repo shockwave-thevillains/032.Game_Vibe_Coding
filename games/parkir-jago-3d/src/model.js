@@ -212,8 +212,9 @@ export function buildCar(o, opts = {}) {
   g.add(box(W * 0.98, 0.16, 0.08, M.black(), 0, gc + 0.12, zR + 0.02)); // bumper belakang
   g.add(box(W * 0.46, 0.13, 0.03, M.black(), 0, hoodY - 0.27, zF + 0.005)); // gril
   const headLights = [], brakeLights = [], reverseLights = [];
+  const headMat = interior ? M.head().clone() : M.head();
   for (const s of [1, -1]) {
-    const hl = box(W * 0.2, 0.09, 0.04, M.head(), s * W * 0.34, hoodY - 0.14, zF - 0.005);
+    const hl = box(W * 0.2, 0.09, 0.04, headMat, s * W * 0.34, hoodY - 0.14, zF - 0.005);
     g.add(hl); headLights.push(hl);
     const tm = new THREE.MeshStandardMaterial({ color: 0x7a0c0c, emissive: 0xff1a1a, emissiveIntensity: 0.15, roughness: 0.3 });
     const tl = box(W * 0.18, 0.1, 0.04, tm, s * W * 0.36, deckY - 0.16, zR + 0.005);
@@ -432,4 +433,40 @@ export function updateCar(g, veh) {
     if (pd.brake) pd.brake.rotation.x = -veh.pedals.brake * 0.45;
     if (pd.gas) pd.gas.rotation.x = -veh.pedals.gas * 0.4;
   }
+}
+
+// Gabungkan semua mesh statis per material (untuk mobil parkir) supaya draw call jauh lebih sedikit.
+export function mergeStatic(group) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const byMat = new Map();
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    g.applyMatrix4(m);
+    if (!byMat.has(o.material)) byMat.set(o.material, []);
+    byMat.get(o.material).push(g);
+  });
+  const out = new THREE.Group();
+  for (const [mat, list] of byMat) {
+    let n = 0;
+    for (const g of list) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    let k = 0;
+    for (const g of list) {
+      pos.set(g.attributes.position.array, k * 3);
+      if (g.attributes.normal) nor.set(g.attributes.normal.array, k * 3);
+      k += g.attributes.position.count;
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    out.add(mesh);
+  }
+  return out;
 }
