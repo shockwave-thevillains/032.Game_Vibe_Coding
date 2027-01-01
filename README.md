@@ -1,6 +1,6 @@
 # 032 · Game Vibe Coding
 
-Landing page untuk kumpulan game browser yang dibuat dengan vibe coding bersama AI. Arah desain: **cerah dan ramah** (instant play, tombol besar, ramah HP).
+Landing page untuk kumpulan game browser yang dibuat dengan vibe coding bersama AI. Tata letak portal: sidebar kategori, top bar dengan pencarian dan tombol game acak, baris kartu yang bisa digeser, aksen biru neon.
 
 ## Struktur
 
