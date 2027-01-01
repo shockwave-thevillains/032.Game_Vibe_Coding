@@ -77,5 +77,18 @@ window.GAMES = [
       "\n" +
       "Iterasi 2:\n" +
       "Ya, naikkan versinya (tampilan 3D, tembak lagi sampai tiga kali, Badger tingkat ketiga)"
+  },
+  {
+    slug: "dino-run",
+    title: "Dino Run",
+    tags: ["cepat", "skor"],
+    url: "games/dino-run/",
+    thumb: "games/dino-run/thumb.png",
+    color: "#7CE0A8",
+    creator: "Gemini",
+    isNew: true,
+    prompt:
+      "https://claudecodegames.com/game/dinosaur-game/\n" +
+      "buat game kaya gini dan nanti masukkan ke repo tersebut"
   }
 ];
