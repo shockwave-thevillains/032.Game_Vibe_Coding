@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkir Jago 3D · simulator parkir mobil manual dan matic</title>
+<meta name="description" content="Simulator parkir 3D di browser: 100 level, mobil manual dengan kopling, rem, dan gas, pilihan mobil matic, serta tiga sudut kamera termasuk kabin setir kanan.">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="view" aria-label="Tampilan game 3D"></canvas>
+
+<div id="nogl" class="screen" hidden>
+  <div class="panel"><h2>Browser tidak mendukung WebGL</h2><p>Game 3D ini butuh WebGL. Coba buka di Chrome, Edge, atau Firefox versi terbaru di laptop atau PC.</p><a class="btn" href="../../">Kembali ke daftar game</a></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div class="hud-top">
+    <div class="hud-card hud-info">
+      <div id="hud-level" class="hud-title"></div>
+      <div id="hud-goal" class="hud-sub"></div>
+      <div class="hud-row"><span id="hud-time">0,0 dtk</span><span id="hud-par"></span></div>
+    </div>
+    <div class="hud-card hud-cams">
+      <button class="cam-btn" data-cam="top" type="button">Atas</button>
+      <button class="cam-btn" data-cam="chase" type="button">Belakang</button>
+      <button class="cam-btn" data-cam="cabin" type="button">Kabin</button>
+      <button id="hud-pause" class="cam-btn" type="button" aria-label="Jeda">II</button>
+    </div>
+  </div>
+  <div id="cabin-hint" class="hud-hint" hidden>Seret mouse untuk menoleh. Lihat ke bawah untuk tuas persneling dan pedal. Klik dua kali atau O untuk kembali lurus.</div>
+  <div id="toast" class="toast" hidden></div>
+  <div class="hud-bottom">
+    <div class="hud-card hud-dash">
+      <canvas id="tach" width="220" height="150"></canvas>
+      <div class="dash-nums">
+        <div><span id="hud-speed" class="big">0</span> <span class="unit">km/j</span></div>
+        <div class="gear-box">Gigi <span id="hud-gear">N</span></div>
+        <div id="hud-rpm" class="small">0 rpm</div>
+        <div class="lamps"><span id="lamp-engine" class="lamp">Mesin mati</span><span id="lamp-hb" class="lamp">Rem tangan</span></div>
+      </div>
+    </div>
+    <div class="hud-card hud-pedals">
+      <div id="ped-clutch-wrap" class="ped"><div class="ped-bar"><i id="ped-clutch"></i></div><span>Kopling<br>Q</span></div>
+      <div class="ped"><div class="ped-bar"><i id="ped-brake" class="b"></i></div><span>Rem<br>S</span></div>
+      <div class="ped"><div class="ped-bar"><i id="ped-gas" class="g"></i></div><span>Gas<br>W</span></div>
+      <div class="steer"><div id="steer-ind" class="steer-wheel"></div><span>Setir A/D</span></div>
+    </div>
+    <div class="hud-card hud-park">
+      <div id="hud-trans" class="small"></div>
+      <div id="park-corners"></div>
+      <div id="park-dir"></div>
+      <div id="park-state" class="park-state"></div>
+      <div id="sensors"><span id="sens-front"></span><span id="sens-rear"></span></div>
+      <div id="gear-help" class="small"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Menu utama -->
+<div id="screen-menu" class="screen">
+  <div class="panel menu">
+    <p class="kicker">Game kedua di Game Vibe Coding</p>
+    <h1>Parkir Jago 3D</h1>
+    <p class="lead">Simulator parkir dengan mobil manual berkopling dan mobil matic. 100 level, dari kotak lapang sampai basement sempit.</p>
+    <p class="menu-car">Mobil: <b id="menu-car"></b></p>
+    <div class="menu-btns">
+      <button id="btn-play" class="btn primary" type="button">Main</button>
+      <button id="btn-cars" class="btn" type="button">Pilih mobil</button>
+      <button id="btn-settings" class="btn" type="button">Pengaturan</button>
+      <button id="btn-help" class="btn" type="button">Cara main</button>
+    </div>
+    <p class="note">Butuh keyboard. Mouse dipakai untuk menoleh di kamera kabin.</p>
+    <p class="legal">Nama dan merek mobil milik pemiliknya masing-masing. Game ini tidak berafiliasi dengan, atau didukung oleh, pabrikan mana pun. Model 3D dibuat sendiri tanpa logo, dan angka spesifikasi adalah perkiraan.</p>
+    <a class="back" href="../../">← Kembali ke daftar game</a>
+  </div>
+</div>
+
+<!-- Pilih mobil -->
+<div id="screen-cars" class="screen" hidden>
+  <div class="panel wide">
+    <h2>Pilih mobil</h2>
+    <div class="tabs"><button class="tab" data-tab="MT" type="button">Manual (10)</button><button class="tab" data-tab="AUTO" type="button">Matic (5)</button></div>
+    <div id="car-grid" class="car-grid"></div>
+    <div class="color-pick"><span>Warna:</span><div id="color-row" class="color-row"></div></div>
+    <div class="row-btns"><span>Terpilih: <b id="car-selected"></b></span><span class="grow"></span><button id="cars-back" class="btn" type="button">Kembali</button><button id="cars-done" class="btn primary" type="button">Pilih level</button></div>
+  </div>
+</div>
+
+<!-- Pilih level -->
+<div id="screen-levels" class="screen" hidden>
+  <div class="panel wide">
+    <h2>Pilih level</h2>
+    <p class="sub"><span id="star-total"></span>. Level dengan bingkai oranye adalah ujian.</p>
+    <div id="level-grid" class="level-grid"></div>
+    <div class="row-btns"><span class="grow"></span><button id="levels-back" class="btn" type="button">Kembali</button></div>
+  </div>
+</div>
+
+<!-- Pengaturan -->
+<div id="screen-settings" class="screen" hidden>
+  <div class="panel">
+    <h2>Pengaturan</h2>
+    <label class="set"><span>Kecepatan lepas kopling saat Q dilepas <b id="set-clutch-val"></b></span><input id="set-clutch" type="range" min="0.15" max="0.9" step="0.05"></label>
+    <label class="set"><span>Kecepatan putar setir <b id="set-steer-val"></b></span><input id="set-steer" type="range" min="0.8" max="3" step="0.1"></label>
+    <label class="chk"><input id="set-antiStall" type="checkbox"> Bantuan anti mati mesin (idle lebih kuat, lebih mudah untuk pemula)</label>
+    <label class="chk"><input id="set-sensors" type="checkbox"> Sensor parkir (bunyi dan jarak)</label>
+    <label class="chk"><input id="set-topRotate" type="checkbox"> Kamera atas ikut arah mobil</label>
+    <label class="chk"><input id="set-shadows" type="checkbox"> Bayangan (matikan bila terasa berat)</label>
+    <label class="chk"><input id="set-sound" type="checkbox"> Suara</label>
+    <label class="chk"><input id="set-unlockAll" type="checkbox"> Buka semua level</label>
+    <div class="row-btns"><span class="grow"></span><button id="settings-back" class="btn primary" type="button">Selesai</button></div>
+  </div>
+</div>
+
+<!-- Cara main -->
+<div id="screen-help" class="screen" hidden>
+  <div class="panel wide help">
+    <h2>Cara main</h2>
+    <div class="help-cols">
+      <div>
+        <h3>Semua mobil</h3>
+        <ul>
+          <li><kbd>W</kbd> / <kbd>↑</kbd> gas, <kbd>S</kbd> / <kbd>↓</kbd> rem</li>
+          <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> putar setir. Setir kembali sendiri hanya saat mobil bergerak.</li>
+          <li><kbd>Spasi</kbd> tarik atau lepas rem tangan</li>
+          <li><kbd>E</kbd> nyalakan atau matikan mesin</li>
+          <li><kbd>C</kbd> ganti kamera: atas, belakang, kabin</li>
+          <li><kbd>L</kbd> ulang level, <kbd>Esc</kbd> jeda, <kbd>M</kbd> suara, <kbd>H</kbd> bantuan</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Manual</h3>
+        <ul>
+          <li><kbd>Q</kbd> tahan untuk menginjak kopling. Saat dilepas, pedal naik perlahan.</li>
+          <li><kbd>1</kbd>–<kbd>6</kbd> gigi, <kbd>R</kbd> mundur, <kbd>N</kbd> netral. Pindah gigi harus sambil kopling diinjak penuh.</li>
+          <li>Jalan tanpa gas: injak kopling, masuk gigi 1 atau R, lepas rem tangan, lalu lepas Q. Mobil merayap begitu kopling menggigit.</li>
+          <li>Kopling dilepas mendadak, atau mengerem sampai berhenti tanpa kopling, membuat mesin mati. Tekan <kbd>E</kbd> sambil kopling diinjak atau di N.</li>
+          <li>Ketuk Q berulang untuk menahan kopling di setengah (titik gigit) supaya mobil sangat pelan.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Matic</h3>
+        <ul>
+          <li><kbd>P</kbd> parkir, <kbd>R</kbd> mundur, <kbd>N</kbd> netral, <kbd>1</kbd> jalan (D). <kbd>Z</kbd>/<kbd>X</kbd> geser tuas naik atau turun.</li>
+          <li>Keluar dari P harus sambil menginjak rem.</li>
+          <li>Di D atau R mobil merayap sendiri saat rem dilepas, seperti matic sungguhan.</li>
+        </ul>
+        <h3>Menyelesaikan level</h3>
+        <ul>
+          <li>Bawa mobil masuk kotak hijau sesuai arah panah, berhenti, lalu tarik rem tangan (matic juga boleh pindah ke P).</li>
+          <li>Menyentuh mobil lain, dinding, pilar, trotoar, atau kerucut berarti gagal.</li>
+          <li>Bintang 3 bila selesai di bawah target waktu.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="row-btns"><span class="grow"></span><button id="help-back" class="btn primary" type="button">Mengerti</button></div>
+  </div>
+</div>
+
+<!-- Jeda -->
+<div id="screen-pause" class="screen" hidden>
+  <div class="panel small">
+    <h2>Jeda</h2>
+    <div class="menu-btns">
+      <button id="p-resume" class="btn primary" type="button">Lanjut</button>
+      <button id="p-restart" class="btn" type="button">Ulangi level</button>
+      <button id="p-settings" class="btn" type="button">Pengaturan</button>
+      <button id="p-levels" class="btn" type="button">Pilih level</button>
+      <button id="p-menu" class="btn" type="button">Menu utama</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hasil -->
+<div id="screen-result" class="screen" hidden>
+  <div class="panel small">
+    <h2 id="res-title"></h2>
+    <div id="res-stars" class="res-stars"></div>
+    <p id="res-text"></p>
+    <div class="menu-btns">
+      <button id="res-next" class="btn primary" type="button">Level berikutnya</button>
+      <button id="res-retry" class="btn" type="button">Ulangi</button>
+      <button id="res-levels" class="btn" type="button">Pilih level</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

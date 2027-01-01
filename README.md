@@ -27,6 +27,7 @@ lalu buka http://localhost:8000.
 | Game | Folder | Cara main |
 |---|---|---|
 | Toast vs Egg | `games/toast-vs-egg/` | Balap kart 3D, solo melawan 6 AI atau berdua di satu keyboard. Butuh keyboard, belum bisa di HP. |
+| Parkir Jago 3D | `games/parkir-jago-3d/` | Simulator parkir 3D, 100 level, 10 mobil manual (kopling, rem, gas) dan 5 matic, kamera atas, belakang, dan kabin setir kanan. Butuh keyboard, belum bisa di HP. |
 
 ## Kerja bersama agen AI
 
@@ -43,3 +44,7 @@ Selama `GAMES` masih kosong, halaman menampilkan kartu "Segera hadir".
 ## Publikasi lewat GitHub Pages
 
 Settings › Pages › Source: **Deploy from a branch**, pilih `main` dan folder `/ (root)`.
+
+## Catatan merek
+
+Parkir Jago 3D memakai nama model mobil asli. Nama dan merek tersebut milik pemiliknya masing-masing, dan game ini tidak berafiliasi dengan, atau didukung oleh, pabrikan mana pun. Model 3D mobil dibuat sendiri tanpa logo, dan angka spesifikasi adalah perkiraan.

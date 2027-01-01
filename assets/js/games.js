@@ -41,5 +41,22 @@ window.GAMES = [
       "\n" +
       "Iterasi 2:\n" +
       "coba balapannya vs ai di satu map aja, dan lawannya misal ada 5 atau 6"
+  },
+  {
+    slug: "parkir-jago-3d",
+    title: "Parkir Jago 3D",
+    tags: ["otak", "skor"],
+    url: "games/parkir-jago-3d/",
+    thumb: "games/parkir-jago-3d/thumb.svg",
+    color: "#BDE3FF",
+    isNew: true,
+    needsKeyboard: true,
+    prompt:
+      "sekarang buat game kedua, car parking simulator yang terdiri dari 100 level, dan buat se 3d mugnkin dengan mobil adalah manual, jadi ada kopling, rem, dan gas. gas tetap adakah tapi biasanya mobil manual kan cuma lepas kopling setengah sampai penuh aja udah jalan kan, jadi buat se real mungkin, dan untuk arah kamera buat supaya ada 3, yaitu dari atas, belakang agak atas dikit, sama di ruang kemudi setir kanan, yang bisa digerakkan pake mouse untuk lihat posisi perseneling dll. buat se real mungkin dengan 10 pilihan mobil manual, termasuk hell cat\n" +
+      "\n" +
+      "oh iya tambahkan pula pilihan mobil matic dengan pendekatan matic juga se real mungkin\n" +
+      "\n" +
+      "Iterasi 2:\n" +
+      "nama asli"
   }
 ];
