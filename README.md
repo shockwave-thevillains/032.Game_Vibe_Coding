@@ -12,6 +12,8 @@ assets/js/main.js     render kartu, filter, tombol game acak
 games/<slug>/         satu folder per game (belum ada)
 ```
 
+Ada dua tema, terang dan gelap. Tombol di header menggantinya, pilihan disimpan di browser, dan kunjungan pertama mengikuti pengaturan tema perangkat.
+
 Tanpa build step dan tanpa dependensi. Cukup buka `index.html`, atau jalankan server lokal:
 
 ```

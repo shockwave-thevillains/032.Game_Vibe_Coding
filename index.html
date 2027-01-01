@@ -13,6 +13,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    /* Pasang tema sebelum halaman digambar supaya tidak berkedip. */
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -23,10 +33,17 @@
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#FFC83D"/><path d="M14 11l11 7-11 7z" fill="#14183A"/></svg>
       <span>Game Vibe Coding</span>
     </a>
-    <nav class="site-nav" aria-label="Navigasi utama">
-      <a class="pill" href="#main">Semua game</a>
-      <a class="pill" href="#resep">Resep prompt</a>
-    </nav>
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a class="pill" href="#main">Semua game</a>
+        <a class="pill" href="#resep">Resep prompt</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="theme-label">Tema gelap</span>
+      </button>
+    </div>
   </header>
 
   <section class="container hero-wrap" aria-labelledby="hero-title">

@@ -152,8 +152,33 @@
     }
   }
 
+  function setupTheme() {
+    var root = document.documentElement;
+    var toggle = document.getElementById("theme-toggle");
+    var label = document.getElementById("theme-label");
+    var metaColor = document.querySelector('meta[name="theme-color"]');
+    if (!toggle) return;
+
+    function apply(theme) {
+      root.setAttribute("data-theme", theme);
+      var dark = theme === "dark";
+      label.textContent = dark ? "Tema terang" : "Tema gelap";
+      toggle.setAttribute("aria-label", dark ? "Ganti ke tema terang" : "Ganti ke tema gelap");
+      if (metaColor) metaColor.setAttribute("content", dark ? "#0E1126" : "#2F5BEA");
+    }
+
+    apply(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+    toggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem("theme", next); } catch (e) {}
+    });
+  }
+
   renderFilters();
   renderGrid();
   setupRandom();
   renderPrompt();
+  setupTheme();
 })();
