@@ -9,6 +9,8 @@ index.html            halaman utama
 assets/css/style.css  gaya halaman
 assets/js/games.js    daftar game dan kategori (edit di sini)
 assets/js/main.js     render kartu, filter, tombol game acak
+play.html             halaman pemain: game dalam bingkai + tombol layar penuh
+assets/js/play.js     logika halaman pemain (play.html?g=<slug>)
 games/<slug>/         satu folder per game
 ```
 

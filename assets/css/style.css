@@ -582,6 +582,156 @@ a.tile:focus-visible { outline-offset: 3px; }
   .row { grid-auto-columns: 78%; }
 }
 
+/* ----- Halaman pemain (play.html) ----- */
+.no-scroll { overflow: hidden; }
+.play-page .topbar { justify-content: space-between; }
+
+.player-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  padding: 20px clamp(12px, 2.5vw, 28px) 40px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.player-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - var(--topbar-h) - 170px);
+  min-height: 320px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #000000;
+  border: 1px solid var(--border);
+}
+.stage:focus { outline: none; }
+.stage.is-empty { background: var(--panel); }
+
+.game-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000000;
+}
+
+.stage:fullscreen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+.stage:-webkit-full-screen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+.stage.is-max {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.stage-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(5, 10, 22, 0.78);
+  color: #FFFFFF;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stage-close[hidden] { display: none; }
+
+.player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.player-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.player-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.player-title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  line-height: 1.15;
+}
+.player-creator { color: var(--text-soft); font-weight: 600; }
+.player-creator:empty { display: none; }
+.player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.player-actions .icon-btn[hidden], .player-actions .btn[hidden] { display: none; }
+.player-hint { margin: 0; color: var(--text-soft); font-size: 14px; }
+.player-hint:empty { display: none; }
+.tags[hidden] { display: none; }
+
+.player-prompt summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--neon-text);
+  min-height: 32px;
+}
+.player-prompt pre {
+  margin: 10px 0 0;
+  padding: 14px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.player-next h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.next-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.next-grid .tile-title { font-size: 14px; }
+.next-grid .tile-creator { font-size: 12px; }
+.next-grid .tile-caption { padding: 24px 10px 8px; }
+.next-grid .badge { top: 6px; right: 6px; padding: 2px 8px; font-size: 11px; }
+
+@media (max-width: 1100px) {
+  .player-layout { grid-template-columns: minmax(0, 1fr); }
+  .next-grid { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .stage { aspect-ratio: auto; height: 68vh; height: 68svh; max-height: none; min-height: 280px; }
+  .player-info { padding: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .btn, .tile, .featured-media img, .sidebar { transition: none; }

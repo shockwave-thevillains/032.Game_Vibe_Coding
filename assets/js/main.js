@@ -71,6 +71,12 @@
 
   function gameKey(g) { return g.slug || g.url || g.title; }
 
+  // Kartu membuka halaman pemain (bingkai game + tombol layar penuh).
+  function playHref(g) {
+    if (!safeUrl(g.url)) return null;
+    return "play.html?g=" + encodeURIComponent(gameKey(g));
+  }
+
   // ----- Daftar AI pembuat, dibangun otomatis dari field creator -----
   function creatorId(g) {
     var c = typeof g.creator === "string" ? g.creator.trim() : "";
@@ -111,7 +117,7 @@
 
   // ----- Kartu -----
   function tile(game, index) {
-    var href = safeUrl(game.url);
+    var href = playHref(game);
     var card = el(href ? "a" : "div", "tile");
     if (href) {
       card.href = href;
@@ -156,7 +162,7 @@
     wrap.textContent = "";
     if (games.length === 0) { wrap.hidden = true; return; }
     var game = pickFeatured();
-    var href = safeUrl(game.url);
+    var href = playHref(game);
 
     var card = el("article", "featured");
     card.setAttribute("aria-labelledby", "featured-title");
@@ -392,7 +398,7 @@
       }
       var pick = playable[Math.floor(Math.random() * playable.length)];
       rememberPlay(pick);
-      window.location.href = safeUrl(pick.url);
+      window.location.href = playHref(pick);
     });
   }
 
