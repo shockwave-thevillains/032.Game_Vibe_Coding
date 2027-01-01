@@ -15948,9 +15948,9 @@ void main() {
     const { L, W, Rout } = b.g;
     const d = b.plan.d;
     const alpha = (d < 0.5 ? 60 : 45) * Math.PI / 180;
-    const bayW = W + lerp(1.3, 0.42, d);
-    const bayD = L + lerp(1.3, 0.45, d);
-    const aisle = clamp2(Rout * lerp(0.95, 0.72, d), 4.6, 8.5);
+    const bayW = W + lerp(1.3, 0.62, d);
+    const bayD = L + lerp(1.3, 0.55, d);
+    const aisle = clamp2(Rout * lerp(1, 0.88, d), 4.8, 9);
     const pitch = bayW / Math.sin(alpha);
     const n = 7, k = 2 + Math.floor(b.r() * 3);
     const xIn = aisle / 2;
@@ -15985,9 +15985,9 @@ void main() {
   function buildGarage(b) {
     const { L, W, Rout } = b.g;
     const d = b.plan.d;
-    const gw = W + lerp(1.55, 0.5, d);
-    const gd = L + lerp(1.4, 0.45, d);
-    const aisle = clamp2(Rout * lerp(1.35, 1, d), 6.2, 11.5);
+    const gw = W + lerp(1.55, 0.6, d);
+    const gd = L + lerp(1.4, 0.6, d);
+    const aisle = clamp2(Rout * lerp(1.4, 1.18, d), 6.2, 12);
     const t = 0.25;
     const dir = d < 0.3 ? "any" : b.plan.n % 2 === 0 ? "tail" : "nose";
     const xIn = aisle / 2, xBack = xIn + gd;
@@ -16406,8 +16406,9 @@ void main() {
     g.add(box(W * 0.98, 0.16, 0.08, M.black(), 0, gc2 + 0.12, zR + 0.02));
     g.add(box(W * 0.46, 0.13, 0.03, M.black(), 0, hoodY - 0.27, zF + 5e-3));
     const headLights = [], brakeLights = [], reverseLights = [];
+    const headMat = interior ? M.head().clone() : M.head();
     for (const s30 of [1, -1]) {
-      const hl2 = box(W * 0.2, 0.09, 0.04, M.head(), s30 * W * 0.34, hoodY - 0.14, zF - 5e-3);
+      const hl2 = box(W * 0.2, 0.09, 0.04, headMat, s30 * W * 0.34, hoodY - 0.14, zF - 5e-3);
       g.add(hl2);
       headLights.push(hl2);
       const tm2 = new Vr({ color: 7998476, emissive: 16718362, emissiveIntensity: 0.15, roughness: 0.3 });
@@ -16631,6 +16632,40 @@ void main() {
       if (pd2.brake) pd2.brake.rotation.x = -veh.pedals.brake * 0.45;
       if (pd2.gas) pd2.gas.rotation.x = -veh.pedals.gas * 0.4;
     }
+  }
+  function mergeStatic(group) {
+    group.updateMatrixWorld(true);
+    const inv = new Wt().copy(group.matrixWorld).invert();
+    const byMat = /* @__PURE__ */ new Map();
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      const m = new Wt().multiplyMatrices(inv, o.matrixWorld);
+      g.applyMatrix4(m);
+      if (!byMat.has(o.material)) byMat.set(o.material, []);
+      byMat.get(o.material).push(g);
+    });
+    const out = new mi();
+    for (const [mat2, list] of byMat) {
+      let n = 0;
+      for (const g of list) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      let k = 0;
+      for (const g of list) {
+        pos.set(g.attributes.position.array, k * 3);
+        if (g.attributes.normal) nor.set(g.attributes.normal.array, k * 3);
+        k += g.attributes.position.count;
+        g.dispose();
+      }
+      const geo = new Zt();
+      geo.setAttribute("position", new me(pos, 3));
+      geo.setAttribute("normal", new me(nor, 3));
+      const mesh = new Ie(geo, mat2);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      out.add(mesh);
+    }
+    return out;
   }
 
   // src/world.js
@@ -16888,7 +16923,7 @@ void main() {
       return g;
     }
     if (o.kind === "car") {
-      const car2 = buildCar({ length: o.len, width: o.wid, height: o.h, body: o.body, color: o.color, wheelbase: o.len * 0.6, wheelR: 0.31 });
+      const car2 = mergeStatic(buildCar({ length: o.len, width: o.wid, height: o.h, body: o.body, color: o.color, wheelbase: o.len * 0.6, wheelR: 0.31 }));
       car2.position.set(o.x, 0, o.z);
       car2.rotation.y = o.rot;
       return car2;

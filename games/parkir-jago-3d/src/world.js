@@ -1,6 +1,6 @@
 // Membangun adegan 3D dari data level.
 import * as THREE from "../vendor/three.module.min.js";
-import { buildCar } from "./model.js";
+import { buildCar, mergeStatic } from "./model.js";
 
 const hasDoc = typeof document !== "undefined";
 function canvasTex(w, h, draw, repeat) {
@@ -226,7 +226,7 @@ function obstacleMesh(o, m) {
     return g;
   }
   if (o.kind === "car") {
-    const car = buildCar({ length: o.len, width: o.wid, height: o.h, body: o.body, color: o.color, wheelbase: o.len * 0.6, wheelR: 0.31 });
+    const car = mergeStatic(buildCar({ length: o.len, width: o.wid, height: o.h, body: o.body, color: o.color, wheelbase: o.len * 0.6, wheelR: 0.31 }));
     car.position.set(o.x, 0, o.z);
     car.rotation.y = o.rot;
     return car;
