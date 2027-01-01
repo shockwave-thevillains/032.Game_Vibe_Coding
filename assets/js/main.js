@@ -93,7 +93,10 @@
     }
 
     var body = el("div", "card-body");
-    body.appendChild(el("span", "card-title", game.title || "Tanpa judul"));
+    var text = el("div", "card-text");
+    text.appendChild(el("span", "card-title", game.title || "Tanpa judul"));
+    if (game.creator) text.appendChild(el("span", "card-creator", creatorText(game.creator)));
+    body.appendChild(text);
     if (game.isNew) body.appendChild(el("span", "badge", "BARU"));
 
     card.appendChild(thumb);
@@ -152,6 +155,11 @@
     }
   }
 
+  // Nama AI pembuat game, tampil sebagai baris kecil di bawah judul.
+  function creatorText(creator) {
+    return String(creator);
+  }
+
   function categoryLabel(id) {
     for (var i = 0; i < categories.length; i++) {
       if (categories[i].id === id) return categories[i].label;
@@ -206,6 +214,7 @@
     var title = el("h2", "feature-title", game.title || "Tanpa judul");
     title.id = "feature-title";
     text.appendChild(title);
+    if (game.creator) text.appendChild(el("span", "feature-creator", creatorText(game.creator)));
 
     var meta = (Array.isArray(game.tags) ? game.tags : []).map(categoryLabel).filter(Boolean);
     if (game.needsKeyboard) meta.push("Butuh keyboard");
@@ -244,6 +253,7 @@
         }
         a.appendChild(thumb);
         a.appendChild(el("span", "more-title", g.title || "Tanpa judul"));
+        if (g.creator) a.appendChild(el("span", "more-creator", creatorText(g.creator)));
         li.appendChild(a);
         list.appendChild(li);
       });

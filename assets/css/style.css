@@ -356,7 +356,7 @@ a.feature-media:hover img { transform: scale(1.03); }
   overflow: hidden;
 }
 .more-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.more-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more-title, .more-creator { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Daftar game */
 .games { padding-block: 8px 40px; }
@@ -429,6 +429,22 @@ a.card:hover { color: var(--ink); transform: translateY(-4px); box-shadow: 0 6px
   justify-content: space-between;
   gap: 8px;
   padding: 0 4px 4px;
+}
+
+.card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.card-creator,
+.feature-creator {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.feature-creator { font-size: 14px; }
+
+.more-creator {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hero-soft);
 }
 
 .card-title {

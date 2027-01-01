@@ -10,6 +10,7 @@
  *   url: "games/lompat-bintang/",            // halaman game
  *   thumb: "games/lompat-bintang/thumb.png", // opsional, rasio 4:3
  *   color: "#FFE59A",                        // warna latar kartu bila tanpa thumb
+ *   creator: "Claude",                       // AI yang membuat game, tampil di bawah judul
  *   isNew: true,                             // tampilkan badge BARU
  *   featured: true,                          // opsional, tampil besar di hero (default: game terakhir)
  *   needsKeyboard: true,                     // opsional, tampilkan keterangan "Butuh keyboard"
@@ -34,6 +35,7 @@ window.GAMES = [
     url: "games/toast-vs-egg/",
     thumb: "games/toast-vs-egg/thumb.png",
     color: "#FFE59A",
+    creator: "Claude",
     isNew: true,
     needsKeyboard: true,
     prompt:
@@ -49,6 +51,7 @@ window.GAMES = [
     url: "games/parkir-jago-3d/",
     thumb: "games/parkir-jago-3d/thumb.svg",
     color: "#BDE3FF",
+    creator: "Claude",
     isNew: true,
     needsKeyboard: true,
     prompt:
