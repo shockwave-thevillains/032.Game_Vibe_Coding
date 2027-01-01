@@ -28,6 +28,10 @@ lalu buka http://localhost:8000.
 |---|---|---|
 | Toast vs Egg | `games/toast-vs-egg/` | Balap kart 3D, solo melawan 6 AI atau berdua di satu keyboard. Butuh keyboard, belum bisa di HP. |
 
+## Kerja bersama agen AI
+
+Aturan untuk agen AI (Antigravity, Claude, dan lainnya) ada di [`AGENTS.md`](AGENTS.md): Antigravity bekerja di branch `antigravity` dan mengajukan PR ke `main`, yang ditinjau dan di-merge Claude.
+
 ## Menambah game
 
 1. Buat folder `games/<slug>/` berisi `index.html` game tersebut (dan `thumb.png` rasio 4:3 bila ada).
