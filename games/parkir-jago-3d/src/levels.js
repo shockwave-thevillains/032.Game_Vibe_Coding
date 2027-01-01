@@ -51,7 +51,7 @@ export function carGeom(spec) {
   const R = wb / Math.tan((spec.maxSteerDeg * Math.PI) / 180);
   const Rout = Math.hypot(R + W / 2, wb + spec.frontOverhang);
   const Rin = R - W / 2;
-  return { L, W, wb, R, Rout, Rin, swept: Rout - Rin };
+  return { L, W, wb, R, Rout, Rin, swept: Rout - Rin, ro: spec.rearOverhang };
 }
 
 // ---------- pembangun ----------
@@ -99,8 +99,8 @@ const left = (rot) => [Math.cos(rot), -Math.sin(rot)];
 function buildBays(b, dir, basement) {
   const { L, W, Rout } = b.g;
   const d = b.plan.d;
-  const bayW = W + lerp(1.35, 0.4, d);
-  const bayD = L + lerp(1.6, 0.5, d);
+  const bayW = W + lerp(1.35, 0.55, d);
+  const bayD = L + lerp(1.6, 0.6, d);
   let aisle = clamp(Rout * (dir === "nose" ? lerp(1.45, 1.18, d) : lerp(1.3, 1.0, d)), 5.8, 12.5);
   if (basement) aisle += 0.9; // pilar memakan tepi lorong
   const n = 7;
@@ -164,7 +164,7 @@ function buildParallel(b) {
   const { L, W, swept } = b.g;
   const d = b.plan.d;
   const curbX = 0;
-  const gap = L + lerp(3.0, 1.5, d);
+  const gap = L + lerp(3.0, 1.5, d) + Math.max(0, b.g.ro - 1.0) * 0.5;
   const laneW = W + lerp(1.0, 0.55, d);
   const streetW = clamp(lerp(9.5, 6.8, d), swept + laneW + 1.2, 12.5);
   const zGap0 = 18;
@@ -318,7 +318,8 @@ function buildCorner(b) {
   const bayX = w / 2 + 9 + bayW / 2; // pusat mulut petak di lorong kedua
   const X2 = bayX + bayW / 2 + (dir === "tail" ? L + 2.5 : 3.5);
   // Lorong 1 (naik di sumbu z), belok kiri ke lorong 2 (ke +x), petak di dinding atas lorong 2.
-  const zTop = Z1 + w; // dinding luar lorong 2
+  const w2 = Math.max(w, b.g.Rout * lerp(1.1, 1.0, d) + 0.6); // lorong 2 cukup lebar untuk berbelok masuk petak
+  const zTop = Z1 + w2; // dinding luar lorong 2
   b.wall(-w / 2 - t / 2, -6, -w / 2 - t / 2, zTop + t, t, 1.4);
   b.wall(w / 2 + t / 2, -6, w / 2 + t / 2, Z1 - t / 2, t, 1.4);
   b.wall(w / 2, Z1 - t / 2, X2 + t, Z1 - t / 2, t, 1.4);
@@ -332,7 +333,7 @@ function buildCorner(b) {
   b.wall(bayX - bayW / 2 - t / 2, zTop + bayD + t * 1.5, bayX + bayW / 2 + t / 2, zTop + bayD + t * 1.5, t, 1.4);
   b.setTarget(bayX, zTop + t + bayD / 2, bayW / 2 - 0.08, bayD / 2 - 0.08, 0, dir);
   b.decor.push({ type: "arrow", x: 0, z: 2, rot: 0 });
-  b.decor.push({ type: "arrow", x: w, z: Z1 + w / 2, rot: Math.PI / 2 });
+  b.decor.push({ type: "arrow", x: w, z: Z1 + w2 / 2, rot: Math.PI / 2 });
   b.start = { x: 0, z: -2.5, heading: 0 };
 }
 

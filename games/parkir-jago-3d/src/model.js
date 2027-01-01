@@ -262,7 +262,8 @@ function buildInterior(g, o, lay) {
   const driverX = -W * 0.23; // setir kanan: pengemudi di sisi kanan (-X)
   const floorY = gc + 0.15;
   // dasbor
-  const dashD = 0.5;
+  const cabRoom = zb - zCabRear;
+  const dashD = cabRoom < 1.8 ? 0.36 : 0.5;
   g.add(box(W - 0.12, 0.22, dashD, im, 0, belt - 0.02, zb - dashD / 2 + 0.05));
   g.add(box(W - 0.12, belt - floorY - 0.2, 0.08, im, 0, (belt + floorY) / 2 - 0.12, zb - 0.02)); // dinding depan kaki
   // panel instrumen (kanvas)
@@ -303,7 +304,7 @@ function buildInterior(g, o, lay) {
   g.add(swPivot);
 
   // kursi
-  const seatZ = zb - dashD - 0.72;
+  const seatZ = zb - dashD - (cabRoom < 1.8 ? 0.55 : 0.72);
   for (const x of [driverX, -driverX]) {
     g.add(box(0.5, 0.12, 0.5, M.seat(), x, floorY + 0.28, seatZ));
     const back = box(0.5, 0.62, 0.1, M.seat(), x, floorY + 0.62, seatZ - 0.28);
