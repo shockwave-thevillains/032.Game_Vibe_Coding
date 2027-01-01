@@ -24,4 +24,19 @@ window.CATEGORIES = [
   { id: "berdua", label: "Main berdua" }
 ];
 
-window.GAMES = [];
+window.GAMES = [
+  {
+    slug: "toast-vs-egg",
+    title: "Toast vs Egg",
+    tags: ["cepat", "berdua"],
+    url: "games/toast-vs-egg/",
+    thumb: "games/toast-vs-egg/thumb.png",
+    color: "#FFE59A",
+    isNew: true,
+    prompt:
+      "Make a cartoon kart race for two people on one keyboard, with the screen split down the middle. Player one uses WASD and player two uses the arrow keys. Build one short, twisty track with a jump and a shortcut, item boxes with three funny items, and drifting that gives a boost. Three laps, a countdown at the start and a podium at the end. Put it all in one HTML file. It should open in a browser with no setup and show the controls on screen.\n" +
+      "\n" +
+      "Iterasi 2:\n" +
+      "coba balapannya vs ai di satu map aja, dan lawannya misal ada 5 atau 6"
+  }
+];
