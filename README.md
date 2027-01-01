@@ -9,7 +9,7 @@ index.html            halaman utama
 assets/css/style.css  gaya halaman
 assets/js/games.js    daftar game dan kategori (edit di sini)
 assets/js/main.js     render kartu, filter, tombol game acak
-games/<slug>/         satu folder per game (belum ada)
+games/<slug>/         satu folder per game
 ```
 
 Ada dua tema, terang dan gelap. Tombol di header menggantinya, pilihan disimpan di browser, dan kunjungan pertama mengikuti pengaturan tema perangkat.
@@ -21,6 +21,12 @@ python3 -m http.server 8000
 ```
 
 lalu buka http://localhost:8000.
+
+## Daftar game
+
+| Game | Folder | Cara main |
+|---|---|---|
+| Toast vs Egg | `games/toast-vs-egg/` | Balap kart 3D, solo melawan 6 AI atau berdua di satu keyboard. Butuh keyboard, belum bisa di HP. |
 
 ## Menambah game
 
