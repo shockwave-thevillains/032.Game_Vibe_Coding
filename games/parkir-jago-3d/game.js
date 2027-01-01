@@ -15948,9 +15948,9 @@ void main() {
     const { L, W, Rout } = b.g;
     const d = b.plan.d;
     const alpha = (d < 0.5 ? 60 : 45) * Math.PI / 180;
-    const bayW = W + lerp(1.3, 0.42, d);
-    const bayD = L + lerp(1.3, 0.45, d);
-    const aisle = clamp2(Rout * lerp(0.95, 0.72, d), 4.6, 8.5);
+    const bayW = W + lerp(1.3, 0.62, d);
+    const bayD = L + lerp(1.3, 0.55, d);
+    const aisle = clamp2(Rout * lerp(1, 0.88, d), 4.8, 9);
     const pitch = bayW / Math.sin(alpha);
     const n = 7, k = 2 + Math.floor(b.r() * 3);
     const xIn = aisle / 2;
@@ -15985,9 +15985,9 @@ void main() {
   function buildGarage(b) {
     const { L, W, Rout } = b.g;
     const d = b.plan.d;
-    const gw = W + lerp(1.55, 0.5, d);
-    const gd = L + lerp(1.4, 0.45, d);
-    const aisle = clamp2(Rout * lerp(1.35, 1, d), 6.2, 11.5);
+    const gw = W + lerp(1.55, 0.6, d);
+    const gd = L + lerp(1.4, 0.6, d);
+    const aisle = clamp2(Rout * lerp(1.4, 1.18, d), 6.2, 12);
     const t = 0.25;
     const dir = d < 0.3 ? "any" : b.plan.n % 2 === 0 ? "tail" : "nose";
     const xIn = aisle / 2, xBack = xIn + gd;
