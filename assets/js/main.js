@@ -4,6 +4,8 @@
   var games = Array.isArray(window.GAMES) ? window.GAMES : [];
   var categories = Array.isArray(window.CATEGORIES) ? window.CATEGORIES : [{ id: "semua", label: "Semua" }];
   var activeFilter = "semua";
+  var activeCreator = "semua";
+  var NO_CREATOR = "__lainnya";
   var query = "";
   var RECENT_KEY = "recentGames";
 
@@ -20,6 +22,8 @@
     berdua: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M2 21v-1a6 6 0 0 1 12 0v1", "M16 3.5a4 4 0 0 1 0 7.5", "M22 21v-1a6 6 0 0 0-4-5.6"]
   };
   var CAT_FALLBACK = ["M20 12l-8 8-9-9V3h8z", "M7.5 7.5h.01"];
+  var AI_ICON = ["M9 3v2", "M15 3v2", "M9 19v2", "M15 19v2", "M3 9h2", "M3 15h2", "M19 9h2", "M19 15h2", "M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M10 10h4v4h-4z"];
+  var ALL_ICON = ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"];
 
   // Hanya izinkan tautan relatif atau http(s).
   function safeUrl(url) {
@@ -66,6 +70,29 @@
   }
 
   function gameKey(g) { return g.slug || g.url || g.title; }
+
+  // ----- Daftar AI pembuat, dibangun otomatis dari field creator -----
+  function creatorId(g) {
+    var c = typeof g.creator === "string" ? g.creator.trim() : "";
+    return c ? c.toLowerCase() : NO_CREATOR;
+  }
+
+  function buildCreators() {
+    var map = {};
+    games.forEach(function (g) {
+      var id = creatorId(g);
+      if (!map[id]) map[id] = { id: id, label: id === NO_CREATOR ? "Lainnya" : String(g.creator).trim(), count: 0 };
+      map[id].count++;
+    });
+    var list = Object.keys(map).map(function (k) { return map[k]; });
+    list.sort(function (a, b) {
+      if (a.id === NO_CREATOR) return 1;
+      if (b.id === NO_CREATOR) return -1;
+      return b.count - a.count || a.label.localeCompare(b.label);
+    });
+    return [{ id: "semua", label: "Semua AI", count: games.length }].concat(list);
+  }
+  var creators = buildCreators();
 
   // ----- Riwayat "Baru dimainkan" (hanya di browser ini) -----
   function readRecent() {
@@ -243,6 +270,7 @@
   // ----- Semua game: filter + cari -----
   function matches(g) {
     if (activeFilter !== "semua" && !(Array.isArray(g.tags) && g.tags.indexOf(activeFilter) !== -1)) return false;
+    if (activeCreator !== "semua" && creatorId(g) !== activeCreator) return false;
     if (!query) return true;
     var hay = [g.title, g.creator].concat((g.tags || []).map(categoryLabel)).join(" ").toLowerCase();
     return hay.indexOf(query) !== -1;
@@ -257,7 +285,7 @@
 
     var note = $("result-note");
     if (games.length && shown.length === 0) note.textContent = "Tidak ada game yang cocok.";
-    else if (query || activeFilter !== "semua") note.textContent = shown.length + " game ditemukan.";
+    else if (query || activeFilter !== "semua" || activeCreator !== "semua") note.textContent = shown.length + " game ditemukan.";
     else note.textContent = "";
   }
 
@@ -268,9 +296,51 @@
     renderGrid();
   }
 
+  function setCreator(id) {
+    activeCreator = id;
+    renderAiChips();
+    renderSideAi();
+    renderGrid();
+  }
+
+  function renderAiChips() {
+    var box = $("ai-filters");
+    box.textContent = "";
+    box.appendChild(el("span", "chip-label", "AI"));
+    creators.forEach(function (c) {
+      var b = el("button", "chip", c.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(c.id === activeCreator));
+      b.addEventListener("click", function () { setCreator(c.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderSideAi() {
+    var box = $("side-ai");
+    box.textContent = "";
+    creators.forEach(function (c) {
+      var b = el("button", "side-cat");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(c.id === activeCreator));
+      b.appendChild(strokeIcon(c.id === "semua" ? ALL_ICON : AI_ICON));
+      b.appendChild(el("span", null, c.label));
+      var count = el("span", "count", String(c.count));
+      count.setAttribute("aria-label", c.count + " game");
+      b.appendChild(count);
+      b.addEventListener("click", function () {
+        setCreator(c.id);
+        closeSidebar(false);
+        $("semua").scrollIntoView();
+      });
+      box.appendChild(b);
+    });
+  }
+
   function renderChips() {
     var box = $("filters");
     box.textContent = "";
+    box.appendChild(el("span", "chip-label", "Kategori"));
     categories.forEach(function (cat) {
       var b = el("button", "chip", cat.label);
       b.type = "button";
@@ -441,6 +511,8 @@
   renderRecentRow();
   renderChips();
   renderSideCats();
+  renderAiChips();
+  renderSideAi();
   renderGrid();
   setupArrows();
   setupSearch();

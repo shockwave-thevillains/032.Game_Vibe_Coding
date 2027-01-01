@@ -420,6 +420,28 @@ a.tile:focus-visible { outline-offset: 3px; }
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.chip-label {
+  align-self: center;
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.side-cat[aria-pressed="true"] .count { background: var(--bg); color: var(--text); }
 .chip {
   min-height: 40px;
   padding: 0 16px;
@@ -547,6 +569,7 @@ a.tile:focus-visible { outline-offset: 3px; }
   }
   .scrim[hidden] { display: none; }
   .featured { grid-template-columns: minmax(0, 1fr); }
+  .filter-stack { align-items: flex-start; }
   .featured-info { padding: 4px 6px 8px; }
 }
 

@@ -46,7 +46,7 @@ There is no build step and no package manager for the landing page. It must keep
 - **Each game lives in its own folder** `games/<slug>/` with at least `index.html`. Add `thumb.png` (4:3) and `LICENSES.txt` when the game uses third-party code or assets.
 - **Do not edit another game's folder** unless the PR is explicitly about that game. Other agents may be building a game in parallel (for example a car parking simulator); never overwrite or reformat their files.
 - Register the game with **one new entry** in `window.GAMES` in `assets/js/games.js`, using the fields documented in the comment at the top of that file (`slug`, `title`, `tags`, `url`, `thumb`, `color`, `creator`, `isNew`, `featured`, `needsKeyboard`, `prompt`). Set `needsKeyboard: true` if the game cannot be played on a phone.
-- **Always set `creator`** to the name of the AI that wrote the game, as a short family name such as `"Claude"`, `"Gemini"` or `"GPT"`. Use your own model family, not the editor or tool name. The landing page shows it under the game title. Never change the `creator` of a game you did not build.
+- **Always set `creator`** to the name of the AI that wrote the game, as a short family name such as `"Claude"`, `"Gemini"` or `"GPT"`. Use your own model family, not the editor or tool name. The landing page shows it under the game title and builds the "AI pembuat" filter from it, so spell it the same way every time. Never change the `creator` of a game you did not build.
 - Update the "Daftar game" table in `README.md` with one row for the new game.
 
 ## Shared files
