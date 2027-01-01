@@ -1,0 +1,360 @@
+/* Game Vibe Coding — arah desain C: cerah dan ramah */
+:root {
+  --bg: #F3F6FF;
+  --ink: #14183A;
+  --ink-soft: #4A5078;
+  --blue: #2F5BEA;
+  --blue-soft: #E4EAFF;
+  --yellow: #FFC83D;
+  --pink: #FF6B8B;
+  --green: #3DD9A0;
+  --white: #FFFFFF;
+  --radius-lg: 32px;
+  --radius-md: 24px;
+  --radius-sm: 14px;
+  --font-display: "Fredoka", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { display: block; max-width: 100%; }
+
+a { color: var(--blue); }
+a:hover { color: #163A9E; }
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 10px;
+  z-index: 10;
+}
+.skip-link:focus { top: 16px; color: var(--white); }
+
+/* Header */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 18px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand:hover { color: var(--ink); }
+
+.site-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.pill:hover { color: var(--ink); transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
+
+/* Hero */
+.hero-wrap { padding-block: 16px 40px; }
+
+.hero {
+  background: var(--blue);
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: clamp(28px, 5vw, 48px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 32px;
+  align-items: center;
+}
+
+.hero-copy { display: flex; flex-direction: column; gap: 18px; }
+
+.hero h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(38px, 6vw, 60px);
+  line-height: 1.04;
+}
+
+.hero-copy > p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--blue-soft);
+  max-width: 34ch;
+}
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.btn-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--ink);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.btn-play:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+.btn-play:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.btn-play:focus-visible { outline-color: var(--white); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  color: var(--white);
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn-ghost:hover { color: var(--white); background: rgba(255, 255, 255, 0.12); }
+.btn-ghost:focus-visible { outline-color: var(--white); }
+
+.hero-note {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 15px;
+  color: var(--white);
+}
+
+.hero-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tile {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  animation: bob 4s ease-in-out infinite;
+}
+.tile svg { width: 56%; height: 56%; }
+.tile-yellow { background: var(--yellow); }
+.tile-pink { background: var(--pink); animation-delay: -1s; }
+.tile-green { background: var(--green); animation-delay: -2s; }
+.tile-white { background: var(--white); animation-delay: -3s; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-1.5deg); }
+}
+
+/* Daftar game */
+.games { padding-block: 8px 40px; }
+
+.games-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.games-head h2,
+.recipe h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 36px);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.chip {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 18px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+a.card:hover { color: var(--ink); transform: translateY(-4px); box-shadow: 0 6px 0 var(--ink); }
+
+.card-thumb {
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.card-thumb svg { width: 40%; height: 40%; }
+
+.card-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 4px;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+}
+.badge-soon { background: var(--blue-soft); color: var(--ink); }
+
+.card-soon { opacity: 0.9; }
+.card-soon .card-title { color: var(--ink-soft); }
+
+.empty-note { margin: 16px 0 0; color: var(--ink-soft); }
+
+/* Resep prompt */
+.recipe-wrap { padding-block: 8px 56px; }
+
+.recipe {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 32px;
+  align-items: center;
+}
+
+.recipe-copy { display: flex; flex-direction: column; gap: 12px; }
+.recipe-copy > p { margin: 0; color: var(--ink-soft); line-height: 1.6; }
+
+.steps {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+.steps strong { color: var(--ink); }
+
+.prompt-card {
+  margin: 0;
+  background: var(--ink);
+  color: var(--blue-soft);
+  border-radius: 20px;
+  padding: 24px;
+}
+.prompt-card figcaption {
+  color: var(--yellow);
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+.prompt-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Footer */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 24px 40px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.site-footer a { color: var(--ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .tile { animation: none; }
+  .pill, .btn-play, .card { transition: none; }
+  .pill:hover, .btn-play:hover, a.card:hover { transform: none; }
+}

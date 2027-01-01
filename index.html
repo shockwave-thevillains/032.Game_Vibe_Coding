@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Vibe Coding · Klik, langsung main</title>
+  <meta name="description" content="Kumpulan game browser kecil yang dibuat dengan vibe coding bersama AI. Tanpa install, jalan di HP dan laptop.">
+  <meta name="theme-color" content="#2F5BEA">
+  <meta property="og:title" content="Game Vibe Coding">
+  <meta property="og:description" content="Klik, langsung main. Game browser buatan AI, tanpa install.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='%23FFC83D'/%3E%3Cpath d='M14 11l11 7-11 7z' fill='%2314183A'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Lompat ke daftar game</a>
+
+  <header class="site-header container">
+    <a class="brand" href="./" aria-label="Game Vibe Coding, beranda">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#FFC83D"/><path d="M14 11l11 7-11 7z" fill="#14183A"/></svg>
+      <span>Game Vibe Coding</span>
+    </a>
+    <nav class="site-nav" aria-label="Navigasi utama">
+      <a class="pill" href="#main">Semua game</a>
+      <a class="pill" href="#resep">Resep prompt</a>
+    </nav>
+  </header>
+
+  <section class="container hero-wrap" aria-labelledby="hero-title">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1 id="hero-title">Klik, langsung main. Tanpa install.</h1>
+        <p>Game kecil yang seru, dibuat dengan vibe coding bersama AI, siap dimainkan di HP maupun laptop.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-play" id="random-game">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>
+            <span>Main game acak</span>
+          </button>
+          <a class="btn-ghost" href="#resep">Cara game dibuat</a>
+        </div>
+        <p class="hero-note" id="random-note" role="status" aria-live="polite"></p>
+      </div>
+      <div class="hero-tiles" aria-hidden="true">
+        <div class="tile tile-yellow">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="26" fill="#14183A"/><circle cx="50" cy="50" r="12" fill="#FFC83D"/></svg>
+        </div>
+        <div class="tile tile-pink">
+          <svg viewBox="0 0 100 100"><rect x="24" y="24" width="22" height="22" rx="6" fill="#14183A"/><rect x="54" y="24" width="22" height="22" rx="6" fill="#FFFFFF"/><rect x="24" y="54" width="22" height="22" rx="6" fill="#FFFFFF"/><rect x="54" y="54" width="22" height="22" rx="6" fill="#14183A"/></svg>
+        </div>
+        <div class="tile tile-green">
+          <svg viewBox="0 0 100 100"><path d="M20 70 L40 40 L55 58 L68 44 L82 70 Z" fill="#14183A"/><circle cx="70" cy="30" r="8" fill="#FFFFFF"/></svg>
+        </div>
+        <div class="tile tile-white">
+          <svg viewBox="0 0 100 100"><path d="M50 20 L58 42 L82 42 L62 56 L70 80 L50 65 L30 80 L38 56 L18 42 L42 42 Z" fill="#2F5BEA"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="main" class="container games" aria-labelledby="games-title">
+    <div class="games-head">
+      <h2 id="games-title">Pilih game</h2>
+      <div class="chips" role="group" aria-label="Saring menurut kategori" id="filters"></div>
+    </div>
+    <div class="grid" id="game-grid"></div>
+    <p class="empty-note" id="empty-note" hidden>Belum ada game di kategori ini.</p>
+  </main>
+
+  <section id="resep" class="container recipe-wrap" aria-labelledby="resep-title">
+    <div class="recipe">
+      <div class="recipe-copy">
+        <h2 id="resep-title">Resep di balik tiap game</h2>
+        <p>Setiap game dilengkapi prompt awal dan catatan iterasinya, supaya siapa pun bisa belajar membuat game sendiri.</p>
+        <ol class="steps">
+          <li><strong>Tulis ide.</strong> Satu kalimat: genre, tema, dan aturan main.</li>
+          <li><strong>Bangun bersama AI.</strong> Iterasi kode, aset, dan keseimbangan permainan.</li>
+          <li><strong>Rilis di browser.</strong> Satu folder per game, langsung bisa dimainkan.</li>
+        </ol>
+      </div>
+      <figure class="prompt-card">
+        <figcaption id="prompt-label">prompt.md</figcaption>
+        <pre id="prompt-text">Prompt game pertama akan tampil di sini begitu game-nya rilis.</pre>
+      </figure>
+    </div>
+  </section>
+
+  <footer class="container site-footer">
+    <span>Game Vibe Coding · dibuat dengan vibe coding bersama AI</span>
+    <a href="https://github.com/shockwave-thevillains/032.Game_Vibe_Coding">Kode sumber di GitHub</a>
+  </footer>
+
+  <script src="assets/js/games.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
