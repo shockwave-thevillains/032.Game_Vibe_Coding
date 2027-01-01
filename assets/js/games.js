@@ -11,6 +11,8 @@
  *   thumb: "games/lompat-bintang/thumb.png", // opsional, rasio 4:3
  *   color: "#FFE59A",                        // warna latar kartu bila tanpa thumb
  *   isNew: true,                             // tampilkan badge BARU
+ *   featured: true,                          // opsional, tampil besar di hero (default: game terakhir)
+ *   needsKeyboard: true,                     // opsional, tampilkan keterangan "Butuh keyboard"
  *   prompt: "Buat game platformer satu tombol ..." // opsional, tampil di bagian Resep
  * }
  *
@@ -33,6 +35,7 @@ window.GAMES = [
     thumb: "games/toast-vs-egg/thumb.png",
     color: "#FFE59A",
     isNew: true,
+    needsKeyboard: true,
     prompt:
       "Make a cartoon kart race for two people on one keyboard, with the screen split down the middle. Player one uses WASD and player two uses the arrow keys. Build one short, twisty track with a jump and a shortcut, item boxes with three funny items, and drifting that gives a boost. Three laps, a countdown at the start and a podium at the end. Put it all in one HTML file. It should open in a browser with no setup and show the controls on screen.\n" +
       "\n" +

@@ -152,6 +152,111 @@
     }
   }
 
+  function categoryLabel(id) {
+    for (var i = 0; i < categories.length; i++) {
+      if (categories[i].id === id) return categories[i].label;
+    }
+    return null;
+  }
+
+  // Game unggulan: yang ditandai featured, kalau tidak ada pakai game terbaru (terakhir di daftar).
+  function pickFeatured() {
+    for (var i = 0; i < games.length; i++) {
+      if (games[i].featured) return games[i];
+    }
+    return games[games.length - 1];
+  }
+
+  function renderFeatured() {
+    var side = document.getElementById("hero-side");
+    if (!side || games.length === 0) return;
+    var game = pickFeatured();
+    var href = safeUrl(game.url);
+    var src = safeUrl(game.thumb);
+
+    side.textContent = "";
+    var card = el("article", "feature");
+    card.setAttribute("aria-labelledby", "feature-title");
+
+    var media = el(href ? "a" : "div", "feature-media");
+    if (href) {
+      media.href = href;
+      media.setAttribute("tabindex", "-1");
+      media.setAttribute("aria-hidden", "true");
+    }
+    if (src) {
+      var img = el("img");
+      img.src = src;
+      img.alt = "";
+      media.appendChild(img);
+    } else {
+      media.style.background = game.color || SOON_STYLES[0].color;
+      media.appendChild(shapeIcon("star"));
+    }
+    card.appendChild(media);
+
+    var body = el("div", "feature-body");
+    var text = el("div", "feature-text");
+    var kicker = el("span", "feature-kicker", "Game unggulan");
+    if (game.isNew) {
+      kicker.appendChild(document.createTextNode(" "));
+      kicker.appendChild(el("span", "badge", "BARU"));
+    }
+    text.appendChild(kicker);
+    var title = el("h2", "feature-title", game.title || "Tanpa judul");
+    title.id = "feature-title";
+    text.appendChild(title);
+
+    var meta = (Array.isArray(game.tags) ? game.tags : []).map(categoryLabel).filter(Boolean);
+    if (game.needsKeyboard) meta.push("Butuh keyboard");
+    if (meta.length) text.appendChild(el("p", "feature-meta", meta.join(" · ")));
+    body.appendChild(text);
+
+    if (href) {
+      var play = el("a", "btn-feature");
+      play.href = href;
+      play.appendChild(svgPlay());
+      play.appendChild(el("span", null, "Main sekarang"));
+      body.appendChild(play);
+    }
+    card.appendChild(body);
+    side.appendChild(card);
+
+    // Maksimal tiga game lain di bawah kartu unggulan.
+    var others = games.filter(function (g) { return g !== game && safeUrl(g.url); }).slice(-3).reverse();
+    if (others.length) {
+      var list = el("ul", "feature-more");
+      list.setAttribute("aria-label", "Game lainnya");
+      others.forEach(function (g, i) {
+        var li = el("li");
+        var a = el("a", "more-item");
+        a.href = safeUrl(g.url);
+        var thumb = el("span", "more-thumb");
+        var t = safeUrl(g.thumb);
+        if (t) {
+          var im = el("img");
+          im.src = t;
+          im.alt = "";
+          im.loading = "lazy";
+          thumb.appendChild(im);
+        } else {
+          thumb.style.background = g.color || SOON_STYLES[i % SOON_STYLES.length].color;
+        }
+        a.appendChild(thumb);
+        a.appendChild(el("span", "more-title", g.title || "Tanpa judul"));
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+      side.appendChild(list);
+    }
+  }
+
+  function svgPlay() {
+    var svg = svgEl("svg", { viewBox: "0 0 24 24", width: 16, height: 16, "aria-hidden": "true" });
+    svg.appendChild(svgEl("path", { d: "M6 4l14 8-14 8z", fill: "currentColor" }));
+    return svg;
+  }
+
   function setupTheme() {
     var root = document.documentElement;
     var toggle = document.getElementById("theme-toggle");
@@ -180,5 +285,6 @@
   renderGrid();
   setupRandom();
   renderPrompt();
+  renderFeatured();
   setupTheme();
 })();

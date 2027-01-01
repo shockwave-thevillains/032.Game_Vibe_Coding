@@ -252,6 +252,112 @@ a:hover { color: var(--link-hover); }
   50% { transform: translateY(-6px) rotate(-1.5deg); }
 }
 
+/* Game unggulan di hero */
+.hero-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.feature {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 6px 0 var(--shadow);
+}
+
+.feature-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.feature-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 240ms ease; }
+a.feature-media:hover img { transform: scale(1.03); }
+.feature-media svg { width: 30%; height: 30%; }
+
+.feature-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px 6px;
+}
+
+.feature-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.feature-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.feature-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.1;
+}
+
+.feature-meta { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+.btn-feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-sm);
+  background: var(--yellow);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.btn-feature:hover { color: var(--on-accent); transform: translateY(-2px); box-shadow: 0 6px 0 var(--shadow); }
+.btn-feature:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--shadow); }
+
+.feature-more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.more-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--hero-text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.more-item:hover { color: var(--hero-text); text-decoration: underline; }
+.more-item:focus-visible { outline-color: #FFFFFF; }
+
+.more-thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.more-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.more-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* Daftar game */
 .games { padding-block: 8px 40px; }
 
@@ -411,6 +517,6 @@ a.card:hover { color: var(--ink); transform: translateY(-4px); box-shadow: 0 6px
   html { scroll-behavior: auto; }
   body { transition: none; }
   .tile { animation: none; }
-  .pill, .btn-play, .card { transition: none; }
-  .pill:hover, .btn-play:hover, a.card:hover { transform: none; }
+  .pill, .btn-play, .card, .btn-feature, .feature-media img { transition: none; }
+  .pill:hover, .btn-play:hover, a.card:hover, .btn-feature:hover, a.feature-media:hover img { transform: none; }
 }
