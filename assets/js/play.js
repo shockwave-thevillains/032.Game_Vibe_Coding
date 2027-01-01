@@ -73,9 +73,19 @@
   var stage = $("stage");
   var frame = null;
 
+  // Game dimuat dengan ?embed=1 supaya game bisa tahu ia tampil di bingkai portal
+  // (misalnya menyembunyikan header sendiri dan membuat area main memenuhi jendela).
+  function embedUrl(game) {
+    var url = safeUrl(game.url);
+    var hashAt = url.indexOf("#");
+    var hash = hashAt === -1 ? "" : url.slice(hashAt);
+    var base = hashAt === -1 ? url : url.slice(0, hashAt);
+    return base + (base.indexOf("?") === -1 ? "?" : "&") + "embed=1" + hash;
+  }
+
   function mountFrame(game) {
     frame = el("iframe", "game-frame");
-    frame.src = safeUrl(game.url);
+    frame.src = embedUrl(game);
     frame.title = "Game " + (game.title || "");
     frame.setAttribute("allow", "fullscreen; gamepad; autoplay");
     frame.setAttribute("allowfullscreen", "");
@@ -199,7 +209,7 @@
 
     $("btn-reload").addEventListener("click", function () {
       if (!frame) return;
-      frame.src = safeUrl(game.url);
+      frame.src = embedUrl(game);
     });
   }
 

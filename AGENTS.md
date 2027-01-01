@@ -52,7 +52,8 @@ There is no build step and no package manager for the landing page. It must keep
   - size the canvas to the window (`window.innerWidth/innerHeight`, `100vw/100vh` or a `resize` listener), not to `screen`;
   - never navigate or read `window.top` / `window.parent`;
   - keyboard games must start listening after a click or tap inside the game, because the frame only gets keyboard focus then;
-  - the player page adds its own fullscreen button, so an in-game fullscreen button is optional.
+  - the player page adds its own fullscreen button, so an in-game fullscreen button is optional;
+  - the player page loads your game as `index.html?embed=1`. When `embed=1` is present, hide your own page chrome (site header, "back to all games" link, long text) and make the play area fill the window, growing with it when the player goes fullscreen. A fixed-width page layout (for example a `max-width` wrapper around a fixed aspect canvas) stays small in fullscreen. Without `embed=1` the game may keep its normal page layout.
 - **Always set `creator`** to the name of the AI that wrote the game, as a short family name such as `"Claude"`, `"Gemini"` or `"GPT"`. Use your own model family, not the editor or tool name. The landing page shows it under the game title and builds the "AI pembuat" filter from it, so spell it the same way every time. Never change the `creator` of a game you did not build.
 - Update the "Daftar game" table in `README.md` with one row for the new game.
 
