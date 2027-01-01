@@ -12,6 +12,7 @@ Ringkasan Bahasa Indonesia ada di bagian bawah.
 ## Branch and pull request workflow
 
 1. **Never push to `main`.** Not directly, not by force, not by rewriting history. `main` only changes through a reviewed pull request.
+   `main` is protected by a GitHub ruleset: pull request with 1 approval required, force pushes and deletion blocked. Direct pushes from non-admin accounts are rejected.
 2. **Work only on the branch `antigravity`.** Do not create other branches.
 3. **Start from the latest `main` every time:**
    ```
