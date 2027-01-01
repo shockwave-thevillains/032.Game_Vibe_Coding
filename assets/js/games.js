@@ -73,7 +73,10 @@ window.GAMES = [
     isNew: true,
     prompt:
       "sekarang game selanjutnya\n" +
-      "Make a pool game where the cue ball is a curled-up hedgehog and the table is a mossy clearing with a log frame. I drag back anywhere to aim and let go to roll him into a pile of berries, knocking them down burrows for points. A mole keeps moving one golden burrow that pays double. Losing the hedgehog down a hole costs me. Play a friend on one screen or a clever badger. Put it all in one HTML file that suits a thumb. It should open in a browser with no setup and show the controls on screen."
+      "Make a pool game where the cue ball is a curled-up hedgehog and the table is a mossy clearing with a log frame. I drag back anywhere to aim and let go to roll him into a pile of berries, knocking them down burrows for points. A mole keeps moving one golden burrow that pays double. Losing the hedgehog down a hole costs me. Play a friend on one screen or a clever badger. Put it all in one HTML file that suits a thumb. It should open in a browser with no setup and show the controls on screen.\n" +
+      "\n" +
+      "Iterasi 2:\n" +
+      "Ya, naikkan versinya (tampilan 3D, tembak lagi sampai tiga kali, Badger tingkat ketiga)"
   },
   {
     slug: "dino-run",

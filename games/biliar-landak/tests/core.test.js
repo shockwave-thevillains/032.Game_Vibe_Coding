@@ -96,6 +96,20 @@ test("skor: liang emas ×2, landak masuk −3 (tidak di bawah 0), giliran pindah
   assert.strictEqual(miss.keep, false); assert.strictEqual(g.turn, 1);
 });
 
+test("tembak lagi paling banyak tiga kali berturut-turut, lalu giliran pindah", () => {
+  const g = C.newGame({ seed: 21 });
+  const reds = g.balls.filter(b => b.type === "red");
+  const pot = b => { b.alive = false; return C.resolveShot(g, { pocketed: [{ id: b.id, kind: "berry", type: "red", pocket: (g.gold + 1) % 6, x: 0, y: 0 }], firstHit: b.id, sounds: [] }); };
+  let r = pot(reds[0]); assert(r.keep && r.bonus === 1 && g.turn === 0);
+  r = pot(reds[1]); assert(r.keep && r.bonus === 2 && g.turn === 0);
+  r = pot(reds[2]); assert(r.keep && r.bonus === 3 && g.turn === 0);
+  r = pot(reds[3]); assert(!r.keep && r.streakEnd && g.turn === 1 && g.bonus === 0, "tembakan keempat yang masuk harus mengakhiri giliran");
+  assert.strictEqual(g.players[0].score, 4, "poin tembakan keempat tetap dihitung");
+  r = pot(reds[4]); assert(r.keep && r.bonus === 1 && g.turn === 1, "pemain 2 mulai hitungan baru");
+  C.resolveShot(g, { pocketed: [], firstHit: null, sounds: [] });
+  assert(g.turn === 0 && g.bonus === 0, "meleset mengatur ulang hitungan");
+});
+
 test("tikus tanah selalu memindah ke liang lain, semua liang terpakai", () => {
   const g = C.newGame({ seed: 3 });
   const seen = new Set();
@@ -143,7 +157,7 @@ test("badger cerdik memasukkan beri yang mudah", () => {
 });
 
 test("pertandingan penuh badger vs badger selesai dan skor konsisten", () => {
-  for (const level of ["cerdik", "santai"]) {
+  for (const level of ["juara", "cerdik", "santai"]) {
     const g = C.newGame({ seed: 11, mode: "ai", level });
     const rng = C.mulberry32(42);
     let shots = 0, scratches = 0;
@@ -184,6 +198,27 @@ test("cerdik mengalahkan santai lebih sering", () => {
   }
   console.log("    cerdik menang " + wins + " dari " + games);
   assert(wins >= 5, "cerdik hanya menang " + wins + "/" + games);
+});
+
+test("juara mengalahkan cerdik lebih sering", () => {
+  let wins = 0, games = 0;
+  const t0 = Date.now();
+  for (let s = 0; s < 10; s++) {
+    const g = C.newGame({ seed: 300 + s, mode: "ai" });
+    const rng = C.mulberry32(50 + s);
+    let shots = 0;
+    g.turn = s % 2;
+    while (!g.over && shots < 200) {
+      const plan = C.planSync(g, g.turn === 0 ? "juara" : "cerdik", rng);
+      C.strike(g, plan.angle, plan.power);
+      C.resolveShot(g, C.simulate(g, 30));
+      shots++;
+    }
+    games++;
+    if (g.winner === 0) wins++;
+  }
+  console.log("    juara menang " + wins + " dari " + games + " (" + Math.round((Date.now() - t0) / 1000) + " s)");
+  assert(wins >= 6, "juara hanya menang " + wins + "/" + games);
 });
 
 test("pratinjau bidik mengenai beri di depan", () => {
