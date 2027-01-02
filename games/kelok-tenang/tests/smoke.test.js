@@ -115,15 +115,18 @@ sandbox = {
   navigator: { maxTouchPoints: 0, userAgent: "node" },
   innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
-  performance: { now: () => nowMs },
+  performance: { now: () => Number(process.hrtime.bigint()) / 1e6 },
   requestAnimationFrame: () => 0,
   setTimeout: (fn) => { pending.push(fn); return pending.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
   addEventListener(t, fn) { (winListeners[t] = winListeners[t] || []).push(fn); },
   AudioContext: FakeAudioContext,
   __KELOK_TEST__: {
     seed: 4242,
+    noEnv: true,
     renderer: (canvas) => ({
-      domElement: canvas, shadowMap: {}, setPixelRatio() {}, setSize() {},
+      domElement: canvas, shadowMap: {}, debug: {}, setPixelRatio() {}, setSize() {}, getPixelRatio: () => 1,
+      setRenderTarget(t) { this.target = t; },
+      getDrawingBufferSize(v) { return v.set(1280, 720); },
       render(scene, camera) {
         renders++;
         scene.updateMatrixWorld();
@@ -147,12 +150,17 @@ assert(H.tiles.size > 0, "tidak ada ubin medan di awal");
 assert(H.chunks.size > 0, "tidak ada potongan jalan di awal");
 
 const key = (type, code) => (winListeners[type] || []).forEach((fn) => fn({ code, repeat: false, preventDefault() {} }));
+const frameMs = [], spikes = [];
 function run(seconds) {
   const n = Math.round(seconds * 60);
   for (let i = 0; i < n; i++) {
     nowMs += 1000 / 60;
     if (sandbox.__actx) sandbox.__actx.currentTime = (nowMs - sandbox.__actx.startMs) / 1000;
+    const tf = process.hrtime.bigint();
     H.frame(nowMs);
+    const ms = Number(process.hrtime.bigint() - tf) / 1e6;
+    frameMs.push(ms);
+    if (ms > 60 && frameMs.length > 200) spikes.push(frameMs.length + ":" + ms.toFixed(0));
     while (pending.length) pending.shift()();
   }
 }
@@ -213,4 +221,24 @@ assert(offroad === 0, "cruise keluar jalan");
 assert(maxTiles < 200, "ubin terlalu banyak: " + maxTiles);
 const last = childCounts.slice(-4);
 assert(Math.max(...last) - Math.min(...last) < 80, "jumlah objek adegan terus bertambah (bocor?): " + childCounts);
+// kualitas: tombol menu, tombol G, mode Hemat, lalu mode aman shader
+const q0 = H.quality;
+elements.quality.fire("click");
+key("keydown", "KeyG"); key("keyup", "KeyG");
+run(2);
+for (let i = 0; i < 4 && H.quality !== 0; i++) { key("keydown", "KeyG"); key("keyup", "KeyG"); }
+assert.strictEqual(H.quality, 0, "tidak bisa pindah ke Hemat");
+assert(/Hemat/.test(elements.quality.textContent), "label kualitas tidak berubah: " + elements.quality.textContent);
+const rBefore = renders; run(20);
+assert(renders > rBefore, "tidak ada render di mode Hemat");
+key("keydown", "KeyG"); key("keyup", "KeyG"); run(2);
+H.enterSafeShaders(); run(20);
+assert(!H.car.offroad, "mobil keluar jalan setelah mode aman");
+const sorted = frameMs.slice(200).sort((a, b) => a - b);
+console.log("waktu CPU per bingkai (node): median", sorted[sorted.length >> 1].toFixed(2), "ms | p99", sorted[Math.floor(sorted.length * 0.99)].toFixed(1), "ms | maks", sorted[sorted.length - 1].toFixed(1), "ms");
+console.log("lonjakan >60ms:", spikes.length, spikes.slice(0, 40).join(" "));
+const T = sandbox.__KELOK_TEST__;
+const st = (a) => { if (!a || !a.length) return "-"; const b = a.slice().sort((x, y) => x - y); return "n" + b.length + " med " + b[b.length >> 1].toFixed(1) + " maks " + b[b.length - 1].toFixed(1); };
+console.log("langkah potongan jalan:", st(T.tChunk), "| langkah ubin:", st(T.tTile),);
+console.log("kualitas awal", q0, "| label akhir", elements.quality.textContent, "| ubin", H.tiles.size);
 console.log("OK uji asap");

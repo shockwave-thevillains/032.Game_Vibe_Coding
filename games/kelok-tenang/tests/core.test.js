@@ -44,8 +44,8 @@ for (const seed of [1, 2, 3, 4242, 987654321]) {
     for (const v of c) assert(v >= 0 && v <= 1.05, "warna medan di luar rentang");
   }
   // medan seperti yang digambar (segitiga grid ubin) juga tidak menembus bahu jalan
-  {
-    const st = K.TILE / K.TILE_RES;
+  for (const res of [K.TILE_RES, K.TILE_RES_FAR]) {
+    const st = K.TILE / res;
     const Hg = (gx, gz) => K.terrainHeight(road, gx * st, gz * st);
     for (let i = 0; i < 6000; i++) {
       const s = 200 + r() * 39000;

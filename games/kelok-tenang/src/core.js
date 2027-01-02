@@ -190,7 +190,10 @@
   const _lat = {}, _w = [0, 0, 0];
   // tinggi medan di (x,z). info opsional diisi {d, s, w, roadY}
   function terrainHeight(road, x, z, info) {
-    const L = road.lateral(x, z, _lat);
+    return terrainHeightL(road, x, z, road.lateral(x, z, _lat), info);
+  }
+  // sama, tetapi letak terhadap jalan (s, d, y, th) sudah diketahui, misalnya untuk rumput yang ditaruh per jarak s
+  function terrainHeightL(road, x, z, L, info) {
     const w = road.biome(L.s, info ? (info.w || (info.w = [0, 0, 0])) : _w);
     const ad = Math.abs(L.d);
     const seed = road.seed;
@@ -371,8 +374,8 @@
 
   root.KelokCore = {
     mulberry32, hash2, noise1, noise2, fbm2, clamp, lerp, smoothstep,
-    Road, STEP, ROAD_HALF, TILE: 128, TILE_RES: 20, FLAT_ZONE, LANE, SEA_Y, BIOME_NAMES, MEADOW, COAST, SNOW,
-    terrainHeight, terrainColor, skyAt, SKY_KEYS, hexRgb,
+    Road, STEP, ROAD_HALF, TILE: 128, TILE_RES: 32, TILE_RES_FAR: 16, FLAT_ZONE, LANE, SEA_Y, BIOME_NAMES, MEADOW, COAST, SNOW,
+    terrainHeight, terrainHeightL, terrainColor, skyAt, SKY_KEYS, hexRgb,
     newCar, stepCar, maxSteer, V_MAX, CRUISE_DEFAULT, WHEELBASE
   };
 })(typeof window !== "undefined" ? window : globalThis);
