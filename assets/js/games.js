@@ -136,5 +136,16 @@ window.GAMES = [
     creator: "Claude",
     isNew: true,
     prompt: "Buat 3 game lagi dengan grafik 3d, dan orang mau memainkannya"
+  },
+  {
+    slug: "lereng-liar",
+    title: "Lereng Liar",
+    tags: ["cepat", "skor"],
+    url: "games/lereng-liar/",
+    thumb: "games/lereng-liar/thumb.png",
+    color: "#CFE6FF",
+    creator: "Claude",
+    isNew: true,
+    prompt: "Buat 3 game lagi dengan grafik 3d, dan orang mau memainkannya"
   }
 ];

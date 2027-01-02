@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a4a78">
+<title>Lereng Liar · meluncur snowboard menuruni gunung</title>
+<style>
+  :root { --ink: #fbfdff; --soft: rgba(240, 248, 255, 0.76); --glass: rgba(14, 30, 58, 0.5); --line: rgba(255, 255, 255, 0.22); --gold: #ffd66b; --ice: #8ef3ff; --hot: #ff7a6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9cdea; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .panel { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 58%, rgba(8, 18, 40, 0.36) 100%); }
+  #speedfx { position: fixed; inset: 0; pointer-events: none; opacity: 0; background:
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(255,255,255,0) 0deg 5deg, rgba(255,255,255,0.13) 5.4deg 5.8deg, rgba(255,255,255,0) 6.2deg 11deg);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 46%, transparent 38%, #000 80%); mask-image: radial-gradient(ellipse at 50% 46%, transparent 38%, #000 80%); }
+  #danger { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 100%, rgba(255,255,255,0.0) 40%, rgba(255,255,255,0.75) 100%); }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,80,60,0) 35%, rgba(255,60,50,0.5) 100%); opacity: 0; transition: opacity 0.18s; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+  #hud.on { opacity: 1; }
+  #hud .btn { pointer-events: auto; }
+  #topLeft { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #scoreBox { padding: 8px 14px 10px; min-width: 176px; }
+  #score { font-weight: 900; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  #multRow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  #mult { font-weight: 900; font-size: 18px; color: var(--gold); min-width: 34px; }
+  #mult.hot { color: var(--ice); text-shadow: 0 0 10px rgba(140, 240, 255, 0.7); }
+  #comboWrap { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; }
+  #comboBar { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #8ef3ff, #ffd66b); }
+  #missions { padding: 7px 11px; font-size: 12.5px; max-width: 250px; }
+  .mrow { display: flex; gap: 7px; align-items: baseline; padding: 1.5px 0; color: var(--soft); }
+  .mrow .ck { width: 14px; flex: none; text-align: center; }
+  .mrow.done { color: var(--ice); }
+  .mrow .mt { flex: 1; }
+  .mrow .mv { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
+  #topMid { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 7px 14px 9px; min-width: 190px; text-align: center; }
+  #midLabel { font-size: 11.5px; color: var(--soft); letter-spacing: 0.3px; }
+  #midVal { font-weight: 900; font-size: 20px; font-variant-numeric: tabular-nums; }
+  #midVal.low { color: var(--hot); }
+  #avWrap { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; margin-top: 4px; }
+  #avBar { height: 100%; width: 60%; border-radius: 99px; background: linear-gradient(90deg, #ff7a6b, #ffd66b 45%, #8ef3ff); }
+  #topRight { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  #btns { display: flex; gap: 8px; }
+  .ibtn { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 14px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; }
+  .ibtn:hover { background: rgba(30, 50, 86, 0.62); }
+  #speedBox { padding: 6px 12px; text-align: right; }
+  #speed { font-weight: 900; font-size: 24px; font-variant-numeric: tabular-nums; }
+  #speed small, #dist small { font-size: 11px; color: var(--soft); font-weight: 700; }
+  #dist { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--soft); }
+
+  #trick { position: absolute; left: 50%; top: 24%; transform: translate(-50%, 0) scale(1); text-align: center; opacity: 0; white-space: nowrap; pointer-events: none; }
+  #trickName { font-weight: 900; font-size: 30px; color: #fff; text-shadow: 0 3px 14px rgba(10, 30, 70, 0.6); }
+  #trickPts { font-weight: 900; font-size: 22px; color: var(--gold); text-shadow: 0 2px 10px rgba(0,0,0,0.4); }
+  #trickPts.bad { color: #ffb3a8; }
+  #air { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); font-weight: 900; font-size: 22px; color: var(--ice); text-shadow: 0 2px 10px rgba(0,30,60,0.55); opacity: 0; white-space: nowrap; }
+  #toast { position: absolute; left: 50%; bottom: max(120px, calc(env(safe-area-inset-bottom) + 112px)); transform: translate(-50%, 8px); padding: 10px 16px; font-weight: 800; font-size: 15px; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #hint { position: absolute; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); transform: translateX(-50%); padding: 9px 16px; font-size: 13.5px; color: var(--soft); text-align: center; transition: opacity 0.6s; white-space: nowrap; }
+  #floats { position: absolute; inset: 0; overflow: hidden; }
+  .float { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 17px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.5); white-space: nowrap; will-change: transform, opacity; }
+
+  /* sentuh */
+  #touch { position: fixed; inset: 0; display: none; }
+  body.touch #touch { display: block; }
+  #stickZone { position: absolute; left: 0; top: 18%; bottom: 0; width: 62%; }
+  #joy { position: fixed; left: 0; top: 0; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.08); pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+  #joy.on { opacity: 1; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,0.78); box-shadow: 0 2px 12px rgba(0,0,0,0.25); }
+  #btnJump { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 18px)); width: 104px; height: 104px; border-radius: 50%; font-weight: 900; font-size: 16px; line-height: 1.1;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 230, 140, 0.95), rgba(255, 180, 60, 0.9)); color: #1c2f4d; border: 3px solid rgba(255,255,255,0.75); box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+  #btnJump.down { transform: scale(0.93); filter: brightness(1.08); }
+  #btnJump small { display: block; font-size: 11px; font-weight: 800; opacity: 0.75; }
+  #btnTuck { position: absolute; right: max(140px, calc(env(safe-area-inset-right) + 132px)); bottom: max(30px, calc(env(safe-area-inset-bottom) + 22px)); width: 70px; height: 70px; border-radius: 50%; font-weight: 800; font-size: 12.5px;
+    background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.55); }
+  #btnTuck.down { background: rgba(140, 240, 255, 0.35); }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(180deg, rgba(8, 20, 46, 0.12), rgba(8, 20, 46, 0.55)); }
+  .overlay.on { display: flex; }
+  .card { width: min(460px, 100%); padding: 20px 22px 18px; text-align: center; border-radius: 22px; background: rgba(12, 26, 54, 0.66); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,0.35); max-height: 100%; overflow: auto; }
+  h1 { margin: 0; font-size: 46px; letter-spacing: 0.5px; line-height: 1.05; font-weight: 900; background: linear-gradient(180deg, #ffffff 20%, #9fe6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 8px 0 12px; color: var(--soft); font-size: 14.5px; line-height: 1.45; }
+  .how { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; text-align: left; font-size: 13px; color: var(--soft); margin: 0 auto 14px; max-width: 360px; }
+  .how b { color: var(--ink); }
+  .big { display: block; width: 100%; padding: 13px; border: 0; border-radius: 16px; font-size: 19px; font-weight: 900; color: #10263f; background: linear-gradient(180deg, #ffe58f, #ffc24a); box-shadow: 0 6px 20px rgba(255, 190, 70, 0.35); }
+  .big:hover { filter: brightness(1.05); }
+  .big small { display: block; font-size: 12px; font-weight: 700; opacity: 0.7; }
+  .big2 { margin-top: 8px; color: #06283a; background: linear-gradient(180deg, #b8f6ff, #6fd8f2); box-shadow: 0 6px 20px rgba(110, 210, 240, 0.3); }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row button { flex: 1; padding: 9px 6px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); font-size: 13.5px; font-weight: 700; }
+  .row button:hover { background: rgba(255,255,255,0.16); }
+  .best { margin-top: 10px; font-size: 12.5px; color: var(--soft); line-height: 1.5; }
+  #suits { display: flex; justify-content: center; gap: 8px; margin: 12px 0 2px; flex-wrap: wrap; }
+  .suit { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); position: relative; padding: 0; }
+  .suit.sel { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); }
+  .suit.lock { opacity: 0.42; }
+  .suit.lock::after { content: "🔒"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  #suitNote { font-size: 12px; color: var(--soft); min-height: 16px; }
+  #back { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); color: var(--ink); text-decoration: none; font-size: 13px; padding: 7px 12px; }
+  body.embed #back { display: none; }
+  #resScore { font-size: 44px; font-weight: 900; color: var(--gold); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  #resNew { display: none; font-size: 13px; font-weight: 900; color: #10263f; background: var(--ice); border-radius: 99px; padding: 3px 10px; margin: 4px auto 0; width: max-content; }
+  .res { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin: 12px 0 10px; }
+  .res div { padding: 8px 6px; border-radius: 14px; background: rgba(255,255,255,0.07); font-size: 11.5px; color: var(--soft); }
+  .res b { display: block; font-size: 16px; color: var(--ink); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #resMis { text-align: left; margin: 0 auto 12px; max-width: 320px; font-size: 13px; }
+  #noGL { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #2a4a78; font-size: 16px; line-height: 1.5; }
+  @media (max-width: 560px) {
+    #scoreBox { min-width: 140px; padding: 7px 11px 8px; } #score { font-size: 24px; }
+    #missions { font-size: 11px; max-width: 190px; padding: 6px 9px; }
+    #topMid { min-width: 130px; top: max(62px, calc(env(safe-area-inset-top) + 56px)); padding: 5px 10px 7px; }
+    #midVal { font-size: 17px; }
+    #speed { font-size: 20px; }
+    h1 { font-size: 38px; }
+    #trickName { font-size: 23px; } #trickPts { font-size: 18px; }
+    .res { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-height: 460px) {
+    #missions { display: none; }
+    .how { display: none; }
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="speedfx"></div>
+<div id="danger"></div>
+<div id="flash"></div>
+
+<div id="touch">
+  <div id="stickZone"></div>
+  <button id="btnTuck">Rendah</button>
+  <button id="btnJump">Lompat<small>tahan = pegang</small></button>
+</div>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="hud">
+  <div id="floats"></div>
+  <div id="topLeft">
+    <div id="scoreBox" class="panel">
+      <div id="score">0</div>
+      <div id="multRow"><span id="mult">x1</span><div id="comboWrap"><div id="comboBar"></div></div></div>
+    </div>
+    <div id="missions" class="panel"></div>
+  </div>
+  <div id="topMid" class="panel">
+    <div id="midLabel">Longsor di belakangmu</div>
+    <div id="midVal">70 m</div>
+    <div id="avWrap"><div id="avBar"></div></div>
+  </div>
+  <div id="topRight">
+    <div id="btns">
+      <button id="btnSound" class="panel ibtn btn" aria-label="Suara" title="Suara (M)">🔊</button>
+      <button id="btnPause" class="panel ibtn btn" aria-label="Jeda" title="Jeda (Esc)">❚❚</button>
+    </div>
+    <div id="speedBox" class="panel">
+      <div id="speed">0 <small>km/j</small></div>
+      <div id="dist">0 <small>m</small></div>
+    </div>
+  </div>
+  <div id="trick"><div id="trickName"></div><div id="trickPts"></div></div>
+  <div id="air"></div>
+  <div id="toast" class="panel"></div>
+  <div id="hint" class="panel">A/D belok · Spasi lompat · di udara: A/D putar, W/S salto, tahan Spasi pegang</div>
+</div>
+
+<a id="back" class="panel" href="../../">← Semua game</a>
+
+<div id="menu" class="overlay on">
+  <div class="card">
+    <h1>Lereng Liar</h1>
+    <p class="tag">Meluncur snowboard menuruni gunung. Meliuk di antara pohon, terbang dari landasan, putar dan salto di udara, dan jangan sampai tersusul longsor.</p>
+    <div class="how">
+      <b>Laptop</b><span>A/D atau ←/→ belok. Spasi lompat. S atau ↓ merunduk biar ngebut.</span>
+      <b>Di udara</b><span>A/D putar badan, W/S salto, tahan Spasi pegang papan. Mendarat lurus!</span>
+      <b>HP</b><span>Geser jempol kiri untuk belok, putar, dan salto. Tombol kanan untuk lompat.</span>
+      <b>Kombo</b><span>Trik, gerbang bendera, kristal, dan nyaris menabrak menaikkan pengali skor.</span>
+    </div>
+    <button id="play" class="big">Kejar Longsor<small>tanpa batas, jangan tersusul</small></button>
+    <button id="playSprint" class="big big2">Sprint 90 Detik<small>skor setinggi mungkin</small></button>
+    <div id="suits"></div>
+    <div id="suitNote"></div>
+    <div class="row">
+      <button id="quality">Grafis: Otomatis</button>
+      <button id="sound">Suara: nyala</button>
+      <button id="music">Musik: nyala</button>
+    </div>
+    <div id="best" class="best">Rekor: belum ada</div>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <div class="card">
+    <h1 style="font-size:34px">Jeda</h1>
+    <p class="tag">Longsor ikut berhenti. Tarik napas.</p>
+    <button id="resume" class="big">Lanjut</button>
+    <div class="row">
+      <button id="restart">Ulang</button>
+      <button id="qualityP">Grafis: Otomatis</button>
+      <button id="toMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="card">
+    <h1 id="resTitle" style="font-size:34px">Tersusul longsor!</h1>
+    <div id="resScore">0</div>
+    <div id="resNew">REKOR BARU</div>
+    <div class="res">
+      <div>Jarak<b id="resDist">0 m</b></div>
+      <div>Kombo maks<b id="resMult">x1</b></div>
+      <div>Tercepat<b id="resSpeed">0 km/j</b></div>
+      <div>Kristal<b id="resCrys">0</b></div>
+      <div>Gerbang<b id="resGate">0</b></div>
+      <div>Jatuh<b id="resCrash">0</b></div>
+    </div>
+    <div class="best" style="margin:0 0 8px">Trik terbaik: <b id="resTrick">-</b></div>
+    <div id="resMis"></div>
+    <button id="again" class="big">Main lagi</button>
+    <div class="row"><button id="resMenu">Menu</button></div>
+    <div id="resBest" class="best"></div>
+  </div>
+</div>
+
+<div id="noGL">Browser ini tidak bisa menampilkan grafis 3D (WebGL). Coba buka di Chrome, Edge, Firefox, atau Safari versi terbaru.</div>
+
+<script id="core">/*CORE*/</script>
+<script id="three">/*THREE*/</script>
+<script id="game">/*GAME*/</script>
+</body>
+</html>
