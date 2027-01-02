@@ -103,5 +103,16 @@ window.GAMES = [
     isNew: true,
     prompt:
       "Make a quiet driving game with no race and no finish. A small car follows an endless country road that builds itself ahead, through flower hills, coast and snow, while the sky moves from sunset to night. I can steer with the arrow keys or press one key for cruise control and just watch. Add a radio with soft tunes made in code and a few paint colors for the car. Put it all in one HTML file, with touch steering for a phone. It should open in a browser with no setup and show the controls on screen."
+  },
+  {
+    slug: "star-vanguard",
+    title: "Star Vanguard 3D",
+    tags: ["cepat", "skor"],
+    url: "games/star-vanguard/",
+    thumb: "games/star-vanguard/thumb.png",
+    color: "#8EA4FF",
+    creator: "Gemini",
+    isNew: true,
+    prompt: "Coba lanjutkan buat game lain yg 3d dan menarik, coba buat space shooter"
   }
 ];

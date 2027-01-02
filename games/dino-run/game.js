@@ -549,6 +549,39 @@
     };
   }
 
+  function computeCamera(viewW, viewH) {
+    var vw = Math.max(1, Number(viewW) || W);
+    var vh = Math.max(1, Number(viewH) || H);
+    var targetLogicalW = vw < 640 ? 520 : 880;
+    var scale = Math.min(vw / targetLogicalW, vh / 340);
+    if (vw / scale < 480) {
+      scale = vw / 480;
+    }
+    if (!isFinite(scale) || scale <= 0) {
+      scale = 1;
+    }
+    var logicalW = vw / scale;
+    var logicalH = vh / scale;
+    var groundY;
+    if (vw < 720 && logicalH > 460) {
+      groundY = Math.round(logicalH * 0.72);
+      groundY = Math.max(250, Math.min(logicalH - 110, groundY));
+    } else {
+      groundY = Math.round(logicalH * 0.78);
+      groundY = Math.max(246, Math.min(logicalH - 68, groundY));
+    }
+    var camOffsetX = logicalW < 700 ? 48 : 0;
+    return {
+      viewW: vw,
+      viewH: vh,
+      scale: scale,
+      logicalW: logicalW,
+      logicalH: logicalH,
+      groundY: groundY,
+      camOffsetX: camOffsetX
+    };
+  }
+
   // Ekspor inti murni untuk uji Node & inspeksi
   var DinoRunCore = {
     W: W,
@@ -571,6 +604,7 @@
     DINO_HITBOX_DUCK: DINO_HITBOX_DUCK,
     DINOS: DINOS,
     OBSTACLE_SPECS: OBSTACLE_SPECS,
+    computeCamera: computeCamera,
     formatDateKey: formatDateKey,
     formatIndonesianDate: formatIndonesianDate,
     formatInt: formatInt,
@@ -700,17 +734,17 @@
     }
   })();
 
-  function drawSkyAndSun(ctx, w, h, scroll, time) {
-    var skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.85);
+  function drawSkyAndSun(ctx, startX, w, h, groundY, scroll, time) {
+    var skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(120, groundY + 12));
     skyGrad.addColorStop(0, "#319CE5");
     skyGrad.addColorStop(0.55, "#7ACEF8");
     skyGrad.addColorStop(1, "#D8F4FF");
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(startX - 40, -40, w + 80, h + 80);
 
-    // Matahari hangat di kanan atas
-    var sx = w * 0.8;
-    var sy = h * 0.24;
+    // Matahari hangat di kanan atas relatif terhadap garis cakrawala
+    var sx = startX + w * 0.8;
+    var sy = Math.max(58, groundY - Math.min(groundY * 0.58, 220));
     var halo = ctx.createRadialGradient(sx, sy, 14, sx, sy, 98);
     halo.addColorStop(0, "rgba(255, 250, 224, 0.92)");
     halo.addColorStop(0.35, "rgba(255, 245, 200, 0.36)");
@@ -726,11 +760,12 @@
     ctx.fill();
 
     // Awan low-poly melayang
-    var wrapW = w + 260;
+    var wrapW = Math.max(960, w) + 260;
+    var cloudBaseY = Math.max(46, groundY - Math.min(groundY * 0.72, 235));
     for (var i = 0; i < BG_CLOUDS.length; i++) {
       var c = BG_CLOUDS[i];
-      var cx = ((c.x - scroll * 0.015 - time * c.spd) % wrapW + wrapW) % wrapW - 120;
-      var cy = c.y;
+      var cx = startX + (((c.x - scroll * 0.015 - time * c.spd) % wrapW + wrapW) % wrapW) - 120;
+      var cy = cloudBaseY + (c.y - 56) * 1.1;
       var s = c.s;
       poly(ctx, [
         [cx - 34 * s, cy + 10 * s],
@@ -747,12 +782,15 @@
     }
   }
 
-  function drawMountainsAndVolcano(ctx, w, groundY, scroll, time) {
-    var shift = (scroll * 0.04) % w;
+  function drawMountainsAndVolcano(ctx, startX, w, groundY, scroll, time) {
+    var tileW = 960;
+    var shift = (scroll * 0.04) % tileW;
+    var firstRep = Math.floor((startX - 80 + shift) / tileW) - 1;
+    var lastRep = Math.ceil((startX + w + 80 + shift) / tileW);
 
-    // Puncak pegunungan berkabut (duplikasi 2x untuk loop mulus)
-    for (var rep = -1; rep <= 1; rep++) {
-      var ox = rep * w - shift;
+    // Puncak pegunungan berkabut (ubin dinamis agar layar ultrawide penuh)
+    for (var rep = firstRep; rep <= lastRep; rep++) {
+      var ox = rep * tileW - shift;
       poly(ctx, [
         [ox - 40, groundY],
         [ox + 60, groundY - 118],
@@ -785,7 +823,7 @@
     }
 
     // Gunung berapi tengah (bergeser sangat pelan agar tetap jadi titik fokus)
-    var vx = w * 0.5 - ((scroll * 0.008) % 80) + 40;
+    var vx = startX + w * 0.52 - ((scroll * 0.008) % 80) + 40;
     var vyTop = groundY - 172;
 
     // Kepulan asap low-poly di atas kawah
@@ -858,10 +896,13 @@
     ], "#E85B35");
   }
 
-  function drawMidHills(ctx, w, groundY, scroll) {
-    var shift = (scroll * 0.14) % w;
-    for (var rep = -1; rep <= 1; rep++) {
-      var ox = rep * w - shift;
+  function drawMidHills(ctx, startX, w, groundY, scroll) {
+    var tileW = 960;
+    var shift = (scroll * 0.14) % tileW;
+    var firstRep = Math.floor((startX - 40 + shift) / tileW) - 1;
+    var lastRep = Math.ceil((startX + w + 40 + shift) / tileW);
+    for (var rep = firstRep; rep <= lastRep; rep++) {
+      var ox = rep * tileW - shift;
       poly(ctx, [
         [ox - 20, groundY],
         [ox + 90, groundY - 62],
@@ -986,27 +1027,32 @@
     }
   }
 
-  function drawMidJungle(ctx, w, groundY, scroll) {
+  function drawMidJungle(ctx, startX, w, groundY, scroll) {
     var span = 14 * 115;
     var shift = (scroll * 0.35) % span;
-    for (var i = 0; i < BG_PALMS.length; i++) {
-      var p = BG_PALMS[i];
-      var px = ((p.x - shift) % span + span) % span - 60;
-      if (px < -100 || px > w + 100) continue;
-      if (p.type === "palm") {
-        drawPalmTree(ctx, px, groundY, p.h, p.lean, p.fronds, p.tint);
-      } else if (p.type === "bamboo") {
-        drawBambooCluster(ctx, px, groundY, p.h * 0.85);
-      } else {
-        drawCycad(ctx, px, groundY, p.h);
+    var firstRep = Math.floor((startX - 100 + shift) / span);
+    var lastRep = Math.ceil((startX + w + 100 + shift) / span);
+    for (var rep = firstRep; rep <= lastRep; rep++) {
+      for (var i = 0; i < BG_PALMS.length; i++) {
+        var p = BG_PALMS[i];
+        var px = rep * span + p.x - shift;
+        if (px < startX - 100 || px > startX + w + 100) continue;
+        if (p.type === "palm") {
+          drawPalmTree(ctx, px, groundY, p.h, p.lean, p.fronds, p.tint);
+        } else if (p.type === "bamboo") {
+          drawBambooCluster(ctx, px, groundY, p.h * 0.85);
+        } else {
+          drawCycad(ctx, px, groundY, p.h);
+        }
       }
     }
   }
 
-  function drawGrassStrip(ctx, w, groundY, scroll, obstacles) {
+  function drawGrassStrip(ctx, startX, w, groundY, scroll, obstacles) {
     var step = 28;
     var offset = (scroll * 1.0) % step;
-    for (var x = -offset - step; x < w + step; x += step) {
+    var x0 = Math.floor((startX - step + offset) / step) * step - offset;
+    for (var x = x0; x < startX + w + step; x += step) {
       var hidden = false;
       for (var j = 0; j < obstacles.length; j++) {
         var ob = obstacles[j];
@@ -1032,100 +1078,120 @@
     }
   }
 
-  function drawGroundAndFossils(ctx, w, h, groundY, scroll, obstacles, time) {
-    var earthH = h - groundY;
+  function drawGroundAndFossils(ctx, startX, w, h, groundY, scroll, obstacles, time) {
+    var earthH = Math.max(80, h - groundY + 40);
 
-    // Gambar penampang tanah penuh lalu potong jurang
-    ctx.fillStyle = "#9C5B2D";
-    ctx.fillRect(0, groundY, w, earthH);
+    // Gambar penampang tanah penuh dengan gradasi hangat lalu potong jurang
+    var earthGrad = ctx.createLinearGradient(0, groundY, 0, groundY + Math.max(120, earthH));
+    earthGrad.addColorStop(0, "#9C5B2D");
+    earthGrad.addColorStop(0.55, "#7F4721");
+    earthGrad.addColorStop(1, "#5B3116");
+    ctx.fillStyle = earthGrad;
+    ctx.fillRect(startX - 40, groundY, w + 80, earthH);
 
     // Garis tepi tanah atas
     ctx.fillStyle = "#77B837";
-    ctx.fillRect(0, groundY - 2, w, 6);
+    ctx.fillRect(startX - 40, groundY - 2, w + 80, 6);
     ctx.fillStyle = "#6F3E1E";
-    ctx.fillRect(0, groundY + 4, w, 5);
+    ctx.fillRect(startX - 40, groundY + 4, w + 80, 5);
 
-    // Batu sungai terkubur low-poly
+    // Batu sungai terkubur low-poly (ubin horizontal & ulang baris jika layar tinggi)
     var pSpan = 48 * 42;
     var pShift = scroll % pSpan;
-    for (var i = 0; i < BG_PEBBLES.length; i++) {
-      var peb = BG_PEBBLES[i];
-      var px = ((peb.x - pShift) % pSpan + pSpan) % pSpan - 30;
-      if (px < -30 || px > w + 30) continue;
-      var py = groundY + peb.y;
-      poly(ctx, [
-        [px - peb.rx, py],
-        [px - peb.rx * 0.5, py - peb.ry],
-        [px + peb.rx * 0.55, py - peb.ry * 0.85],
-        [px + peb.rx, py + peb.ry * 0.15],
-        [px + peb.rx * 0.45, py + peb.ry],
-        [px - peb.rx * 0.6, py + peb.ry * 0.8]
-      ], peb.tone);
-      poly(ctx, [
-        [px - peb.rx * 0.5, py - peb.ry],
-        [px + peb.rx * 0.55, py - peb.ry * 0.85],
-        [px + peb.rx * 0.2, py - peb.ry * 0.15],
-        [px - peb.rx * 0.5, py - peb.ry * 0.1]
-      ], peb.highlight);
+    var pFirstRep = Math.floor((startX - 40 + pShift) / pSpan);
+    var pLastRep = Math.ceil((startX + w + 40 + pShift) / pSpan);
+    var extraDepth = Math.max(0, h - groundY - 82);
+    var rowStep = 72;
+    var rowCount = 1 + Math.ceil(extraDepth / rowStep);
+    for (var row = 0; row < rowCount; row++) {
+      var rowShift = row * 210;
+      for (var pRep = pFirstRep; pRep <= pLastRep; pRep++) {
+        for (var i = 0; i < BG_PEBBLES.length; i++) {
+          var peb = BG_PEBBLES[i];
+          var px = pRep * pSpan + ((peb.x + rowShift) % pSpan) - pShift;
+          if (px < startX - 36 || px > startX + w + 36) continue;
+          var py = groundY + peb.y + row * rowStep;
+          if (py > h + 24) continue;
+          poly(ctx, [
+            [px - peb.rx, py],
+            [px - peb.rx * 0.5, py - peb.ry],
+            [px + peb.rx * 0.55, py - peb.ry * 0.85],
+            [px + peb.rx, py + peb.ry * 0.15],
+            [px + peb.rx * 0.45, py + peb.ry],
+            [px - peb.rx * 0.6, py + peb.ry * 0.8]
+          ], peb.tone);
+          poly(ctx, [
+            [px - peb.rx * 0.5, py - peb.ry],
+            [px + peb.rx * 0.55, py - peb.ry * 0.85],
+            [px + peb.rx * 0.2, py - peb.ry * 0.15],
+            [px - peb.rx * 0.5, py - peb.ry * 0.1]
+          ], peb.highlight);
+        }
+      }
     }
 
     // Fosil terkubur di tanah
     var fSpan = 5 * 390;
     var fShift = scroll % fSpan;
-    for (var k = 0; k < BG_FOSSILS.length; k++) {
-      var f = BG_FOSSILS[k];
-      var fx = ((f.x - fShift) % fSpan + fSpan) % fSpan - 40;
-      if (fx < -50 || fx > w + 50) continue;
-      var fy = groundY + f.y;
-      var sc = f.scale;
-      if (f.type === "skull") {
-        poly(ctx, [
-          [fx - 18 * sc, fy + 6 * sc],
-          [fx - 12 * sc, fy - 10 * sc],
-          [fx + 10 * sc, fy - 12 * sc],
-          [fx + 22 * sc, fy - 2 * sc],
-          [fx + 16 * sc, fy + 8 * sc],
-          [fx - 6 * sc, fy + 8 * sc]
-        ], "#E3D5B8");
-        poly(ctx, [
-          [fx - 4 * sc, fy - 6 * sc],
-          [fx + 4 * sc, fy - 6 * sc],
-          [fx + 3 * sc, fy + 1 * sc],
-          [fx - 3 * sc, fy + 1 * sc]
-        ], "#5D3A24");
-        poly(ctx, [
-          [fx + 10 * sc, fy - 2 * sc],
-          [fx + 15 * sc, fy - 2 * sc],
-          [fx + 14 * sc, fy + 3 * sc]
-        ], "#5D3A24");
-      } else {
-        ctx.save();
-        ctx.strokeStyle = "#DFCFAF";
-        ctx.lineWidth = 4 * sc;
-        ctx.beginPath();
-        ctx.arc(fx, fy, 11 * sc, 0, Math.PI * 1.65);
-        ctx.stroke();
-        ctx.lineWidth = 2.5 * sc;
-        ctx.beginPath();
-        ctx.arc(fx + 1 * sc, fy, 5 * sc, 0, Math.PI * 1.9);
-        ctx.stroke();
-        ctx.restore();
+    var fFirstRep = Math.floor((startX - 60 + fShift) / fSpan);
+    var fLastRep = Math.ceil((startX + w + 60 + fShift) / fSpan);
+    for (var fRep = fFirstRep; fRep <= fLastRep; fRep++) {
+      for (var k = 0; k < BG_FOSSILS.length; k++) {
+        var f = BG_FOSSILS[k];
+        var fx = fRep * fSpan + f.x - fShift;
+        if (fx < startX - 60 || fx > startX + w + 60) continue;
+        var fy = groundY + f.y;
+        var sc = f.scale;
+        if (f.type === "skull") {
+          poly(ctx, [
+            [fx - 18 * sc, fy + 6 * sc],
+            [fx - 12 * sc, fy - 10 * sc],
+            [fx + 10 * sc, fy - 12 * sc],
+            [fx + 22 * sc, fy - 2 * sc],
+            [fx + 16 * sc, fy + 8 * sc],
+            [fx - 6 * sc, fy + 8 * sc]
+          ], "#E3D5B8");
+          poly(ctx, [
+            [fx - 4 * sc, fy - 6 * sc],
+            [fx + 4 * sc, fy - 6 * sc],
+            [fx + 3 * sc, fy + 1 * sc],
+            [fx - 3 * sc, fy + 1 * sc]
+          ], "#5D3A24");
+          poly(ctx, [
+            [fx + 10 * sc, fy - 2 * sc],
+            [fx + 15 * sc, fy - 2 * sc],
+            [fx + 14 * sc, fy + 3 * sc]
+          ], "#5D3A24");
+        } else {
+          ctx.save();
+          ctx.strokeStyle = "#DFCFAF";
+          ctx.lineWidth = 4 * sc;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 11 * sc, 0, Math.PI * 1.65);
+          ctx.stroke();
+          ctx.lineWidth = 2.5 * sc;
+          ctx.beginPath();
+          ctx.arc(fx + 1 * sc, fy, 5 * sc, 0, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
     // Potong & gambar jurang (pit)
+    var pitBottom = groundY + earthH + 4;
     for (var j = 0; j < obstacles.length; j++) {
       var ob = obstacles[j];
       if (ob.kind !== "pit") continue;
       var px0 = ob.x;
       var pw = ob.width;
       var glow = 0.65 + 0.35 * Math.sin(time * 4 + j);
-      var pitGrad = ctx.createLinearGradient(0, groundY, 0, h);
+      var pitGrad = ctx.createLinearGradient(0, groundY, 0, pitBottom);
       pitGrad.addColorStop(0, "#1D1624");
       pitGrad.addColorStop(0.65, "#2C1821");
-      pitGrad.addColorStop(1, "rgba(235, 88, 36, " + (0.72 * glow).toFixed(2) + ")");
+      pitGrad.addColorStop(1, "rgba(235, 88, 36, " + (0.78 * glow).toFixed(2) + ")");
       ctx.fillStyle = pitGrad;
-      ctx.fillRect(px0, groundY - 3, pw, earthH + 5);
+      ctx.fillRect(px0, groundY - 3, pw, earthH + 6);
 
       // Dinding jurang bergerigi
       poly(ctx, [
@@ -1133,16 +1199,16 @@
         [px0 + 6, groundY + 4],
         [px0 + 2, groundY + 28],
         [px0 + 10, groundY + 52],
-        [px0 + 4, h],
-        [px0 - 8, h]
+        [px0 + 4, pitBottom],
+        [px0 - 8, pitBottom]
       ], "#4E2C18");
       poly(ctx, [
         [px0 + pw + 6, groundY],
         [px0 + pw - 6, groundY + 4],
         [px0 + pw - 2, groundY + 26],
         [px0 + pw - 10, groundY + 50],
-        [px0 + pw - 3, h],
-        [px0 + pw + 8, h]
+        [px0 + pw - 3, pitBottom],
+        [px0 + pw + 8, pitBottom]
       ], "#4E2C18");
 
       // Aksen putih di bibir jurang agar langsung terbaca sebagai bahaya
@@ -1154,7 +1220,7 @@
       for (var e = 0; e < 3; e++) {
         var ep = (time * 0.7 + e * 0.33 + (ob.seed % 7) * 0.1) % 1;
         var ex = px0 + 18 + ((e + 0.5) / 3) * Math.max(20, pw - 36) + Math.sin(time * 3 + e) * 6;
-        var ey = h - ep * 62;
+        var ey = groundY + Math.min(earthH, 76) - ep * 68;
         ctx.fillStyle = "rgba(255, 166, 72, " + ((1 - ep) * 0.85).toFixed(2) + ")";
         ctx.fillRect(ex, ey, 4, 4);
       }
@@ -1542,10 +1608,10 @@
     ctx.save();
     ctx.scale(scale, scale);
 
-    drawSkyAndSun(ctx, vw, vh, 40, 2.2);
-    drawMountainsAndVolcano(ctx, vw, groundY, 180, 2.2);
-    drawMidHills(ctx, vw, groundY, 310);
-    drawMidJungle(ctx, vw, groundY, 270);
+    drawSkyAndSun(ctx, 0, vw, vh, groundY, 40, 2.2);
+    drawMountainsAndVolcano(ctx, 0, vw, groundY, 180, 2.2);
+    drawMidHills(ctx, 0, vw, groundY, 310);
+    drawMidJungle(ctx, 0, vw, groundY, 270);
 
     var showcaseObstacles = [
       createObstacle("boulder-moss", 372, START_SPEED, createRng(11)),
@@ -1555,8 +1621,8 @@
     // Geser pterosaurus sedikit ke kanan-atas agar tidak menumpuk di atas batu bergurat
     showcaseObstacles[2].hitBottom = 92;
 
-    drawGroundAndFossils(ctx, vw, vh, groundY, 230, showcaseObstacles, 2.2);
-    drawGrassStrip(ctx, vw, groundY, 230, showcaseObstacles);
+    drawGroundAndFossils(ctx, 0, vw, vh, groundY, 230, showcaseObstacles, 2.2);
+    drawGrassStrip(ctx, 0, vw, groundY, 230, showcaseObstacles);
 
     for (var i = 0; i < showcaseObstacles.length; i++) {
       drawObstacle(ctx, showcaseObstacles[i], groundY, 2.2);
@@ -1738,7 +1804,7 @@
     var score = 0;
     var lastMilestone = 0;
     var speed = START_SPEED;
-    var nextSpawnDist = 420;
+    var spawnWorldX = W + 460;
     var lastKind = "boulder-moss";
     var animTime = 0;
     var dustTimer = 0;
@@ -1748,6 +1814,8 @@
     var lastRunUnlocked = null;
     var prevFrameTs = 0;
     var rafId = 0;
+    var readyToRender = false;
+    var cam = computeCamera(root.innerWidth || W, root.innerHeight || H);
 
     // Input state
     var keyJumpHeld = false;
@@ -1757,34 +1825,71 @@
     var pendingJumpPress = false;
     var swipeStartY = null;
 
-    // HiDPI scaling
-    function resizeCanvas() {
+    function focusGameFrame() {
+      try { root.focus(); } catch (e) {}
+      try { canvas.focus({ preventScroll: true }); } catch (e) {}
+    }
+
+    var lastCssW = 0;
+    var lastCssH = 0;
+    var lastDpr = 0;
+
+    // Ukuran kanvas & kamera mengikuti jendela / iframe (termasuk saat layar penuh)
+    function syncViewportSize() {
       var dpr = Math.min(2, root.devicePixelRatio || 1);
-      var targetW = Math.round(W * dpr);
-      var targetH = Math.round(H * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
+      var cssW = Math.max(1, Math.round(root.innerWidth || canvas.clientWidth || W));
+      var cssH = Math.max(1, Math.round(root.innerHeight || canvas.clientHeight || H));
+      var targetW = Math.round(cssW * dpr);
+      var targetH = Math.round(cssH * dpr);
+      var changed = cssW !== lastCssW || cssH !== lastCssH || dpr !== lastDpr ||
+        canvas.width !== targetW || canvas.height !== targetH;
+      if (!changed) return false;
+      lastCssW = cssW;
+      lastCssH = cssH;
+      lastDpr = dpr;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      cam = computeCamera(cssW, cssH);
+      return true;
+    }
+
+    function resizeCanvas() {
+      if (syncViewportSize() && readyToRender) {
+        render();
       }
     }
-    resizeCanvas();
+    syncViewportSize();
     root.addEventListener("resize", resizeCanvas);
+    root.addEventListener("orientationchange", resizeCanvas);
+    if (root.visualViewport && root.visualViewport.addEventListener) {
+      root.visualViewport.addEventListener("resize", resizeCanvas);
+    }
+    if (typeof root.ResizeObserver === "function") {
+      try {
+        var ro = new root.ResizeObserver(resizeCanvas);
+        ro.observe(document.documentElement);
+      } catch (e) {}
+    }
 
     // Tema terang/gelap sinkron dengan portal utama
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       var isDark = theme !== "light";
-      elThemeToggle.setAttribute("aria-label", isDark ? "Ganti ke tema terang" : "Ganti ke tema gelap");
-      elThemeToggle.setAttribute("title", isDark ? "Tema terang" : "Tema gelap");
+      if (elThemeToggle) {
+        elThemeToggle.setAttribute("aria-label", isDark ? "Ganti ke tema terang" : "Ganti ke tema gelap");
+        elThemeToggle.setAttribute("title", isDark ? "Tema terang" : "Tema gelap");
+      }
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", isDark ? "#0B0F1C" : "#F4F7FC");
     }
     applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
-    elThemeToggle.addEventListener("click", function () {
-      var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-      applyTheme(next);
-      try { localStorage.setItem("theme", next); } catch (e) {}
-    });
+    if (elThemeToggle) {
+      elThemeToggle.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+        applyTheme(next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      });
+    }
 
     function activeDino() {
       return getDinoById(progress.selectedDino);
@@ -1794,14 +1899,14 @@
       return mode === "daily" ? progress.daily.best : progress.bestEndless;
     }
 
-    function spawnDust(x, y, count, speedScale) {
+    function spawnDust(x, heightAboveGround, count, speedScale) {
       if (prefersReducedMotion) return;
       for (var i = 0; i < count; i++) {
         particles.push({
           x: x + (Math.random() - 0.5) * 14,
-          y: y + Math.random() * 4,
+          hAbove: Math.max(0, heightAboveGround) + Math.random() * 4,
           vx: -(60 + Math.random() * 90) * (speedScale || 1),
-          vy: -(35 + Math.random() * 65),
+          vy: 35 + Math.random() * 65,
           size: 4 + Math.random() * 5,
           life: 0.34 + Math.random() * 0.2,
           maxLife: 0.54,
@@ -1961,7 +2066,10 @@
       todayKey = formatDateKey(new Date());
       progress = normalizeProgress(progress, todayKey);
       if (root.history && root.history.replaceState) {
-        root.history.replaceState(null, "", mode === "daily" ? "#today" : "#endless");
+        try {
+          var search = (root.location && root.location.search) || "";
+          root.history.replaceState(null, "", search + (mode === "daily" ? "#today" : "#endless"));
+        } catch (e) {}
       }
       if (phase === "gameover") {
         phase = "start";
@@ -1972,6 +2080,7 @@
       distance = 0;
       elapsed = 0;
       speed = START_SPEED;
+      spawnWorldX = W + 460;
       player = createPlayerState();
       updateUI();
     }
@@ -1993,7 +2102,7 @@
       lastMilestone = 0;
       speed = START_SPEED;
       lastKind = "boulder-moss";
-      nextSpawnDist = 420;
+      spawnWorldX = W + 460;
       shakeTime = 0;
       lastCause = "";
       lastRunUnlocked = null;
@@ -2001,7 +2110,7 @@
       phase = "playing";
       prevFrameTs = performance.now();
       updateUI();
-      canvas.focus({ preventScroll: true });
+      focusGameFrame();
     }
 
     function pauseRun() {
@@ -2015,7 +2124,7 @@
       phase = "playing";
       prevFrameTs = performance.now();
       updateUI();
-      canvas.focus({ preventScroll: true });
+      focusGameFrame();
     }
 
     function triggerGameOver(cause) {
@@ -2025,7 +2134,7 @@
       lastCause = cause || "Kamu menabrak rintangan";
       shakeTime = prefersReducedMotion ? 0 : 0.24;
       sound.crash();
-      spawnDust(DINO_X, GROUND_Y - Math.max(0, player.feetY) - 10, 12, 1.3);
+      spawnDust(DINO_X, Math.max(0, player.feetY) + 10, 12, 1.3);
 
       var finalScore = Math.floor(score);
       var res = applyRunResult(progress, mode, finalScore, todayKey);
@@ -2202,8 +2311,14 @@
     });
 
     // Kontrol sentuh di kanvas (ketuk = lompat, geser ke bawah = menunduk)
+    elPauseOverlay.addEventListener("click", function (e) {
+      if (e.target === elPauseOverlay) {
+        resumeRun();
+      }
+    });
     canvas.addEventListener("pointerdown", function (e) {
       if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      focusGameFrame();
       swipeStartY = e.clientY;
       touchJumpHeld = true;
       handleJumpTrigger();
@@ -2286,14 +2401,14 @@
         }
       }
 
-      // Spawn rintangan berikutnya dengan jarak selalu bisa dilewati
-      nextSpawnDist -= dx;
-      if (nextSpawnDist <= 0) {
+      // Spawn rintangan berikutnya dengan koordinat dunia yang stabil di segala ukuran layar
+      var spawnHorizon = distance + cam.camOffsetX + Math.max(W, cam.logicalW) + 80;
+      while (spawnWorldX <= spawnHorizon) {
         var nextKind = pickObstacleKind(score, lastKind, runRng);
-        var ob = createObstacle(nextKind, W + 40, speed, runRng);
+        var ob = createObstacle(nextKind, spawnWorldX - distance, speed, runRng);
         obstacles.push(ob);
         var gap = computeSpawnGap(elapsed, speed, lastKind, nextKind, runRng);
-        nextSpawnDist = ob.width + gap;
+        spawnWorldX += ob.width + gap;
         lastKind = nextKind;
       }
 
@@ -2312,14 +2427,14 @@
 
       if (res.jumped) {
         sound.jump();
-        spawnDust(DINO_X, GROUND_Y, 5, 0.9);
+        spawnDust(DINO_X, 0, 5, 0.9);
       }
       if (res.landed) {
         if (res.fastLanded) {
           sound.landFast();
-          spawnDust(DINO_X, GROUND_Y, 8, 1.15);
+          spawnDust(DINO_X, 0, 8, 1.15);
         } else {
-          spawnDust(DINO_X, GROUND_Y, 4, 0.8);
+          spawnDust(DINO_X, 0, 4, 0.8);
         }
       }
       if (res.fellInPit) {
@@ -2332,7 +2447,7 @@
         dustTimer -= dt;
         if (dustTimer <= 0) {
           dustTimer = 0.14;
-          spawnDust(DINO_X - 10, GROUND_Y, 1, 0.65);
+          spawnDust(DINO_X - 10, 0, 1, 0.65);
         }
       }
 
@@ -2344,8 +2459,8 @@
           continue;
         }
         pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 180 * dt;
+        pt.hAbove = Math.max(0, pt.hAbove + pt.vy * dt);
+        pt.vy -= 180 * dt;
       }
 
       // Cek tabrakan dengan rintangan padat & pterosaurus
@@ -2362,25 +2477,42 @@
     }
 
     function render() {
+      syncViewportSize();
       var dpr = Math.min(2, root.devicePixelRatio || 1);
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var vw = cam.logicalW;
+      var vh = cam.logicalH;
+      var groundY = cam.groundY;
+      var startX = cam.camOffsetX;
+      var totalScale = dpr * cam.scale;
+      var shakeX = 0;
+      var shakeY = 0;
 
       if (shakeTime > 0 && !prefersReducedMotion) {
         var amp = shakeTime * 28;
-        ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.7);
+        shakeX = (Math.random() - 0.5) * amp;
+        shakeY = (Math.random() - 0.5) * amp * 0.7;
       }
 
-      drawSkyAndSun(ctx, W, H, distance, animTime);
-      drawMountainsAndVolcano(ctx, W, GROUND_Y, distance, animTime);
-      drawMidHills(ctx, W, GROUND_Y, distance);
-      drawMidJungle(ctx, W, GROUND_Y, distance);
-      drawGroundAndFossils(ctx, W, H, GROUND_Y, distance, obstacles, animTime);
-      drawGrassStrip(ctx, W, GROUND_Y, distance, obstacles);
+      ctx.save();
+      ctx.setTransform(
+        totalScale,
+        0,
+        0,
+        totalScale,
+        (-startX + shakeX) * totalScale,
+        shakeY * totalScale
+      );
+
+      drawSkyAndSun(ctx, startX, vw, vh, groundY, distance, animTime);
+      drawMountainsAndVolcano(ctx, startX, vw, groundY, distance, animTime);
+      drawMidHills(ctx, startX, vw, groundY, distance);
+      drawMidJungle(ctx, startX, vw, groundY, distance);
+      drawGroundAndFossils(ctx, startX, vw, vh, groundY, distance, obstacles, animTime);
+      drawGrassStrip(ctx, startX, vw, groundY, distance, obstacles);
 
       // Rintangan
       for (var i = 0; i < obstacles.length; i++) {
-        drawObstacle(ctx, obstacles[i], GROUND_Y, animTime);
+        drawObstacle(ctx, obstacles[i], groundY, animTime);
       }
 
       // Bayangan kontak dinosaurus (sembunyikan di atas jurang)
@@ -2388,17 +2520,17 @@
         var shadowScale = Math.max(0.32, 1 - Math.max(0, player.feetY) / 170);
         ctx.fillStyle = "rgba(18, 30, 12, " + (0.28 * shadowScale).toFixed(2) + ")";
         ctx.beginPath();
-        ctx.ellipse(DINO_X, GROUND_Y + 3, 28 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.ellipse(DINO_X, groundY + 3, 28 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Partikel debu
+      // Partikel debu relatif terhadap groundY
       for (var p = 0; p < particles.length; p++) {
         var pt = particles[p];
         var a = Math.max(0, pt.life / pt.maxLife) * 0.78;
         ctx.fillStyle = pt.color;
         ctx.globalAlpha = a;
-        ctx.fillRect(pt.x - pt.size * 0.5, pt.y - pt.size * 0.5, pt.size, pt.size);
+        ctx.fillRect(pt.x - pt.size * 0.5, groundY - pt.hAbove - pt.size * 0.5, pt.size, pt.size);
       }
       ctx.globalAlpha = 1;
 
@@ -2410,7 +2542,7 @@
         else if (player.ducking) animState = "duck";
         else animState = "run";
       }
-      drawDino(ctx, activeDino(), DINO_X, GROUND_Y, player.feetY, animTime, animState);
+      drawDino(ctx, activeDino(), DINO_X, groundY, player.feetY, animTime, animState);
 
       ctx.restore();
     }
@@ -2425,6 +2557,7 @@
       rafId = root.requestAnimationFrame(frame);
     }
 
+    readyToRender = true;
     updateUI();
     render();
     rafId = root.requestAnimationFrame(frame);
@@ -2440,7 +2573,13 @@
         selectedDino: progress.selectedDino,
         obstacleCount: obstacles.length,
         playerY: player.feetY,
-        ducking: player.ducking
+        ducking: player.ducking,
+        canvasW: canvas.width,
+        canvasH: canvas.height,
+        logicalW: cam.logicalW,
+        logicalH: cam.logicalH,
+        groundY: cam.groundY,
+        scale: cam.scale
       };
     };
     void rafId;

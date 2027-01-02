@@ -216,4 +216,24 @@ test("Cumulative progression unlocks all 6 dinosaurs at exact thresholds and res
   assert.equal(r2.progress.bestEndless, 24500);
 });
 
+test("computeCamera scales uniformly across desktop, ultrawide, and mobile viewports", () => {
+  const sizes = [
+    [1920, 1080],
+    [1280, 800],
+    [960, 540],
+    [2560, 800],
+    [390, 844],
+    [366, 574]
+  ];
+  for (const [vw, vh] of sizes) {
+    const cam = core.computeCamera(vw, vh);
+    assert.ok(cam.scale > 0 && Number.isFinite(cam.scale), `invalid scale for ${vw}x${vh}: ${cam.scale}`);
+    assert.ok(cam.logicalW >= 480 - 1e-6, `logicalW too narrow for ${vw}x${vh}: ${cam.logicalW}`);
+    assert.ok(cam.groundY >= 246, `groundY too low for ${vw}x${vh}: ${cam.groundY}`);
+    assert.ok(cam.logicalH - cam.groundY >= 68, `insufficient earth band for ${vw}x${vh}: ${cam.logicalH - cam.groundY}`);
+    assert.ok(Math.abs(cam.logicalW * cam.scale - vw) < 0.01, `logicalW*scale mismatch for ${vw}x${vh}`);
+    assert.ok(Math.abs(cam.logicalH * cam.scale - vh) < 0.01, `logicalH*scale mismatch for ${vw}x${vh}`);
+  }
+});
+
 console.log(`\nAll ${passed} Dino Run tests passed.`);
