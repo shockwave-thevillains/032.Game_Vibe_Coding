@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f86d8"/>
+      <stop offset="0.7" stop-color="#bfe0f6"/>
+      <stop offset="1" stop-color="#ffd9a8"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f8fc0"/>
+      <stop offset="1" stop-color="#4fd1c5"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cba52"/>
+      <stop offset="1" stop-color="#5f9e3e"/>
+    </linearGradient>
+    <linearGradient id="fun" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.15"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.65" stop-color="#f1e8d6" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="dust" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#d8c4a0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#d8c4a0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <ellipse cx="160" cy="110" rx="70" ry="22" fill="#ffffff" opacity="0.85"/>
+  <ellipse cx="205" cy="96" rx="48" ry="24" fill="#ffffff" opacity="0.9"/>
+  <ellipse cx="640" cy="80" rx="80" ry="22" fill="#ffffff" opacity="0.8"/>
+  <rect y="330" width="800" height="270" fill="url(#sea)"/>
+  <path d="M0 380 Q200 340 420 350 T800 372 L800 600 L0 600 Z" fill="#ead7a6"/>
+  <path d="M0 400 Q220 362 430 372 T800 392 L800 600 L0 600 Z" fill="url(#grass)"/>
+  <!-- jalan -->
+  <path d="M120 600 L330 420 L360 420 L200 600 Z" fill="#5b5e63"/>
+  <path d="M160 600 L343 420 L347 420 L168 600 Z" fill="#e8d878"/>
+  <!-- rumah -->
+  <g transform="translate(560 430)">
+    <rect x="0" y="30" width="120" height="70" fill="#fff3d6"/>
+    <polygon points="-12,32 60,-14 132,32" fill="#c0502e"/>
+    <rect x="50" y="62" width="20" height="38" fill="#6a3a1a"/>
+    <rect x="14" y="50" width="22" height="20" fill="#2e4a66"/>
+    <rect x="84" y="50" width="22" height="20" fill="#2e4a66"/>
+  </g>
+  <g transform="translate(470 470) scale(0.6)">
+    <rect x="0" y="30" width="120" height="70" fill="#d6e8ff"/>
+    <polygon points="-12,32 60,-14 132,32" fill="#b8482a"/>
+    <rect x="50" y="62" width="20" height="38" fill="#6a3a1a"/>
+  </g>
+  <!-- pohon kelapa -->
+  <g transform="translate(700 330)">
+    <path d="M0 90 Q10 40 -6 0" stroke="#7a5c3e" stroke-width="9" fill="none"/>
+    <path d="M-6 0 Q-50 -10 -70 20 M-6 0 Q40 -18 64 14 M-6 0 Q-30 -40 -58 -30 M-6 0 Q20 -46 50 -32" stroke="#3f9a3a" stroke-width="12" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- puting beliung -->
+  <ellipse cx="330" cy="505" rx="120" ry="26" fill="url(#dust)"/>
+  <path d="M300 500 C 300 430 250 330 190 120 L 470 120 C 410 330 360 430 360 500 Z" fill="url(#fun)"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity="0.9">
+    <path d="M205 150 Q330 185 455 150" stroke-width="10"/>
+    <path d="M225 215 Q330 248 435 215" stroke-width="9"/>
+    <path d="M248 285 Q330 310 412 285" stroke-width="8"/>
+    <path d="M272 355 Q330 374 388 355" stroke-width="7"/>
+    <path d="M292 425 Q330 438 368 425" stroke-width="6"/>
+  </g>
+  <g fill="none" stroke="#c9b89a" stroke-linecap="round" opacity="0.7">
+    <path d="M215 180 Q330 210 445 180" stroke-width="5"/>
+    <path d="M238 250 Q330 276 422 250" stroke-width="5"/>
+    <path d="M262 320 Q330 342 398 320" stroke-width="4"/>
+  </g>
+  <!-- benda beterbangan -->
+  <g transform="translate(440 250) rotate(-25)"><rect x="-26" y="-10" width="52" height="18" rx="4" fill="#e84a3a"/><rect x="-14" y="-22" width="26" height="13" rx="3" fill="#203448"/><circle cx="-14" cy="9" r="6" fill="#1b1b1d"/><circle cx="14" cy="9" r="6" fill="#1b1b1d"/></g>
+  <g transform="translate(215 300) rotate(20)"><ellipse cx="0" cy="0" rx="16" ry="12" fill="#f4efe6"/><circle cx="13" cy="-10" r="7" fill="#f4efe6"/><rect x="10" y="-20" width="7" height="5" fill="#d9302b"/><polygon points="19,-10 27,-8 19,-6" fill="#f2a71b"/></g>
+  <g transform="translate(400 380) rotate(35)"><rect x="-12" y="-6" width="24" height="16" fill="#ff5a4a"/><rect x="-12" y="-22" width="4" height="18" fill="#ff5a4a"/></g>
+  <g transform="translate(250 190) rotate(-40)"><rect x="-22" y="-5" width="44" height="10" fill="#4caf3a"/></g>
+  <g transform="translate(395 160) rotate(15)"><polygon points="-18,6 0,-14 18,6" fill="#c0502e"/><rect x="-14" y="6" width="28" height="16" fill="#fff3d6"/></g>
+  <circle cx="300" cy="230" r="5" fill="#b5651d"/><circle cx="360" cy="300" r="4" fill="#d4a03a"/><circle cx="330" cy="150" r="5" fill="#8a5a2b"/>
+  <circle cx="270" cy="400" r="4" fill="#6fae44"/><circle cx="380" cy="440" r="4" fill="#b58a5a"/>
+  <!-- ayam di tanah -->
+  <g transform="translate(120 520)"><ellipse cx="0" cy="0" rx="16" ry="12" fill="#e6a878"/><circle cx="13" cy="-10" r="7" fill="#e6a878"/><rect x="10" y="-20" width="7" height="5" fill="#d9302b"/></g>
+  <g transform="translate(90 545) scale(0.8)"><ellipse cx="0" cy="0" rx="16" ry="12" fill="#f4efe6"/><circle cx="13" cy="-10" r="7" fill="#f4efe6"/><rect x="10" y="-20" width="7" height="5" fill="#d9302b"/></g>
+</svg>

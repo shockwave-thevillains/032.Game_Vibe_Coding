@@ -114,5 +114,16 @@ window.GAMES = [
     creator: "Gemini",
     isNew: true,
     prompt: "Coba lanjutkan buat game lain yg 3d dan menarik, coba buat space shooter"
+  },
+  {
+    slug: "si-beliung",
+    title: "Si Beliung",
+    tags: ["skor"],
+    url: "games/si-beliung/",
+    thumb: "games/si-beliung/thumb.svg",
+    color: "#BFE0F6",
+    creator: "Claude",
+    isNew: true,
+    prompt: "Coba riset game baru yg menarik 3d yg bisa dibuat claude, dan buat game tersebut lalu push ke repo"
   }
 ];

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d3b5c">
+<title>Si Beliung · puting beliung kecil di desa pesisir</title>
+<style>
+  :root { --ink: #fffaf0; --soft: rgba(255, 250, 240, 0.74); --glass: rgba(16, 30, 52, 0.5); --line: rgba(255, 255, 255, 0.2); --gold: #ffd36b; --mint: #7ef0d0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc6ee; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #pad { position: fixed; inset: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .panel { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10, 20, 40, 0.38) 100%); }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,60,60,0) 35%, rgba(255,40,40,0.55) 100%); opacity: 0; transition: opacity 0.15s; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+  #hud.on { opacity: 1; }
+  #hud .btn { pointer-events: auto; }
+  #topLeft { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #stat { padding: 9px 14px 11px; min-width: 190px; }
+  #row1 { display: flex; align-items: baseline; gap: 12px; }
+  #time { font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; }
+  #time.low { color: #ff8b7a; }
+  #size { font-weight: 800; font-size: 20px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  #size small { font-size: 12px; color: var(--soft); font-weight: 600; }
+  #next { font-size: 12.5px; color: var(--soft); margin-top: 4px; }
+  #next b { color: var(--ink); }
+  #barWrap { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.18); margin-top: 6px; overflow: hidden; }
+  #bar { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #7ef0d0, #ffd36b); transition: width 0.2s; }
+  #topRight { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  #btns { display: flex; gap: 8px; }
+  .ibtn { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 14px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; }
+  .ibtn:hover { background: rgba(30, 50, 80, 0.62); }
+  #board { padding: 7px 10px; font-size: 13px; min-width: 150px; }
+  .brow { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+  .brow .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .brow .nm { flex: 1; white-space: nowrap; }
+  .brow .rv { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .brow.me .nm { font-weight: 800; color: var(--gold); }
+  .brow.gone { opacity: 0.45; }
+
+  #combo { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-weight: 900; font-size: 26px; color: var(--gold); text-shadow: 0 2px 10px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+  #toast { position: absolute; left: 50%; top: max(84px, calc(env(safe-area-inset-top) + 74px)); transform: translate(-50%, -8px); padding: 10px 16px; font-weight: 700; font-size: 15px; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #hint { position: absolute; left: 50%; bottom: max(26px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); padding: 9px 16px; font-size: 14px; color: var(--soft); text-align: center; transition: opacity 0.6s; white-space: nowrap; }
+  #floats, #labels { position: absolute; inset: 0; overflow: hidden; }
+  .float { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 17px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.5); white-space: nowrap; will-change: transform, opacity; }
+  .label { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(12, 24, 44, 0.55); white-space: nowrap; will-change: transform; }
+
+  #joy { position: fixed; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+  #joy.on { opacity: 1; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: 0 2px 12px rgba(0,0,0,0.25); }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: linear-gradient(180deg, rgba(10, 24, 44, 0.15), rgba(10, 24, 44, 0.55)); }
+  .overlay.on { display: flex; }
+  .card { width: min(440px, 100%); padding: 22px 22px 20px; text-align: center; border-radius: 22px; background: rgba(14, 28, 50, 0.68); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,0.35); max-height: 100%; overflow: auto; }
+  h1 { margin: 0; font-size: 44px; letter-spacing: 0.5px; line-height: 1.05; background: linear-gradient(180deg, #ffffff, #bfe9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 8px 0 14px; color: var(--soft); font-size: 15px; line-height: 1.45; }
+  .how { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; text-align: left; font-size: 13.5px; color: var(--soft); margin: 0 auto 16px; max-width: 340px; }
+  .how b { color: var(--ink); }
+  .big { display: block; width: 100%; padding: 14px; border: 0; border-radius: 16px; font-size: 19px; font-weight: 900; color: #10263f; background: linear-gradient(180deg, #ffe58f, #ffc24a); box-shadow: 0 6px 20px rgba(255, 190, 70, 0.35); }
+  .big:hover { filter: brightness(1.05); }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row button { flex: 1; padding: 10px 8px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); font-size: 14px; font-weight: 700; }
+  .row button:hover { background: rgba(255,255,255,0.16); }
+  .best { margin-top: 12px; font-size: 13px; color: var(--soft); }
+  #back { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); color: var(--ink); text-decoration: none; font-size: 13px; padding: 7px 12px; }
+  body.embed #back { display: none; }
+  #resStars { font-size: 40px; letter-spacing: 6px; margin: 4px 0 2px; color: var(--gold); text-shadow: 0 2px 12px rgba(255, 200, 80, 0.4); }
+  #resStars .off { color: rgba(255,255,255,0.22); text-shadow: none; }
+  .res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
+  .res div { padding: 9px 8px; border-radius: 14px; background: rgba(255,255,255,0.07); font-size: 12.5px; color: var(--soft); }
+  .res b { display: block; font-size: 18px; color: var(--ink); margin-top: 2px; }
+  #resRank { font-size: 15px; color: var(--soft); }
+  #noGL { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #1d3b5c; font-size: 16px; line-height: 1.5; }
+  @media (max-width: 520px) {
+    #stat { min-width: 150px; padding: 8px 11px 9px; }
+    #time { font-size: 20px; } #size { font-size: 17px; }
+    #board { font-size: 12px; min-width: 124px; }
+    h1 { font-size: 36px; }
+    #combo { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="pad"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="hud">
+  <div id="labels"></div>
+  <div id="floats"></div>
+  <div id="topLeft">
+    <div id="stat" class="panel">
+      <div id="row1"><span id="time">2:30</span><span id="size">0,4 <small>m</small></span></div>
+      <div id="next">Berikutnya: <b id="nextName">Kursi plastik</b></div>
+      <div id="barWrap"><div id="bar"></div></div>
+    </div>
+  </div>
+  <div id="topRight">
+    <div id="btns">
+      <button id="btnSound" class="panel ibtn btn" aria-label="Suara" title="Suara (M)">🔊</button>
+      <button id="btnPause" class="panel ibtn btn" aria-label="Jeda" title="Jeda (Esc)">❚❚</button>
+    </div>
+    <div id="board" class="panel"></div>
+  </div>
+  <div id="combo"></div>
+  <div id="toast" class="panel"></div>
+  <div id="hint" class="panel">Geser jari di mana saja untuk bergerak</div>
+</div>
+
+<a id="back" class="panel" href="../../">← Semua game</a>
+
+<div id="menu" class="overlay on">
+  <div class="card">
+    <h1>Si Beliung</h1>
+    <p class="tag">Kamu puting beliung kecil di sebuah desa pesisir. Sedot apa saja yang lebih kecil darimu, tumbuh besar, dan jadilah angin terbesar sebelum waktu habis.</p>
+    <div class="how">
+      <b>HP</b><span>Sentuh dan geser di mana saja, seperti tuas.</span>
+      <b>Laptop</b><span>WASD atau panah, atau tarik dengan mouse.</span>
+      <b>Aturan</b><span>Angin yang jauh lebih besar bisa mencuri ukuranmu. Balas setelah kamu lebih besar.</span>
+    </div>
+    <button id="play" class="big">Main</button>
+    <div class="row">
+      <button id="quality">Grafis: Otomatis</button>
+      <button id="sound">Suara: nyala</button>
+    </div>
+    <div id="best" class="best">Rekor: belum ada</div>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <div class="card">
+    <h1 style="font-size:34px">Jeda</h1>
+    <p class="tag">Angin menunggu.</p>
+    <button id="resume" class="big">Lanjut</button>
+    <div class="row">
+      <button id="restart">Ulang</button>
+      <button id="qualityP">Grafis: Otomatis</button>
+      <button id="toMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="card">
+    <h1 id="resTitle" style="font-size:34px">Waktu habis</h1>
+    <div id="resStars"></div>
+    <div id="resRank"></div>
+    <div class="res">
+      <div>Ukuran akhir<b id="resSize">0 m</b></div>
+      <div>Benda disedot<b id="resEaten">0</b></div>
+      <div>Terbesar<b id="resBig">-</b></div>
+      <div>Rekor<b id="resBest">0 m</b></div>
+    </div>
+    <button id="again" class="big">Main lagi</button>
+    <div class="row"><button id="resMenu">Menu</button></div>
+  </div>
+</div>
+
+<div id="noGL">Perangkat atau browser ini tidak bisa menampilkan grafis 3D (WebGL). Coba buka di browser lain.</div>
+
+<script id="core">/*CORE*/</script>
+<script id="three">/*THREE*/</script>
+<script id="game">/*GAME*/</script>
+</body>
+</html>

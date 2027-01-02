@@ -34,6 +34,7 @@ lalu buka http://localhost:8000.
 | Dino Run | `games/dino-run/` | Lari dinosaurus low-poly dengan mode Tanpa Batas & Lintasan Hari Ini, 6 dinosaurus yang bisa dibuka, dan kontrol keyboard maupun layar sentuh HP. |
 | Kelok Tenang | `games/kelok-tenang/` | Menyetir santai 3D tanpa garis akhir di jalan desa yang terus terbentuk: bukit bunga, pesisir, padang salju, langit sore sampai malam. Cruise untuk sekadar menonton, radio berlagu buatan kode, 7 warna cat. Bisa di HP. |
 | Star Vanguard 3D | `games/star-vanguard/` | Penembak antariksa 3D WebGL: gelombang drone, asteroid, & Bos Dreadnought tiap 3 gelombang, 3 pesawat yang bisa dibuka, Barrel Roll, EMP Nova, serta kontrol keyboard/mouse dan layar sentuh HP. |
+| Si Beliung | `games/si-beliung/` | Puting beliung 3D di desa pesisir: sedot benda yang lebih kecil, tumbuh dari seukuran ayam sampai bisa menelan pasar dan kapal feri, rebut posisi dengan 3 angin saingan dalam 2,5 menit. Geser di mana saja di HP, WASD atau panah di laptop. |
 
 ## Kerja bersama agen AI
 
