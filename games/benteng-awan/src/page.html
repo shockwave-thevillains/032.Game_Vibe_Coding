@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b4f8a">
+<title>Benteng Awan · jaga inti pulau melayang</title>
+<style>
+  :root { --ink: #fffaf0; --soft: rgba(255, 250, 240, 0.74); --glass: rgba(18, 28, 58, 0.55); --line: rgba(255, 255, 255, 0.2); --gold: #ffd36b; --mint: #7ef0d0; --red: #ff8b7a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc8f0; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #pad { position: fixed; inset: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  .panel { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 58%, rgba(10, 16, 40, 0.34) 100%); }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,60,60,0) 35%, rgba(255,40,40,0.5) 100%); opacity: 0; transition: opacity 0.15s; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+  #hud.on { opacity: 1; }
+  #hud .btn { pointer-events: auto; }
+  #floats { position: absolute; inset: 0; overflow: hidden; }
+  .float { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 15px; color: var(--gold); text-shadow: 0 2px 6px rgba(0,0,0,0.55); white-space: nowrap; will-change: transform, opacity; }
+  .float.bad { color: var(--red); font-size: 18px; }
+  #topLeft { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: stretch; }
+  .stat { padding: 7px 12px; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .stat small { font-size: 12px; font-weight: 700; color: var(--soft); }
+  #lives.low { color: var(--red); }
+  #gold.bump { animation: bump 0.25s; }
+  @keyframes bump { 50% { transform: scale(1.12); } }
+  #topRight { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  .ibtn { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 14px; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .ibtn:hover { background: rgba(40, 56, 100, 0.65); }
+
+  #waveBox { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #nextInfo { padding: 6px 10px; font-size: 12.5px; color: var(--soft); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+  #nextInfo .chip { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 700; }
+  #nextInfo .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #btnWave { pointer-events: auto; border: 0; border-radius: 18px; padding: 12px 18px; font-size: 17px; font-weight: 900; color: #1b2440; background: linear-gradient(180deg, #ffe58f, #ffc24a); box-shadow: 0 6px 20px rgba(255, 190, 70, 0.35); white-space: nowrap; }
+  #btnWave.calm { background: linear-gradient(180deg, #d9f6ff, #9fe0ff); box-shadow: 0 6px 20px rgba(120, 200, 255, 0.3); }
+  #btnWave.hide { display: none; }
+  #btnWave small { font-weight: 700; font-size: 13px; opacity: 0.8; }
+
+  #ctx { position: absolute; left: 50%; bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)); transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; padding: 10px; width: min(460px, calc(100vw - 20px)); }
+  #ctx.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #ctxTitle { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px 8px; }
+  #ctxTitle b { font-size: 16px; }
+  #ctxTitle span { font-size: 12.5px; color: var(--soft); }
+  #ctxClose { border: 0; background: none; font-size: 20px; line-height: 1; padding: 0 4px; color: var(--soft); }
+  #buildRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tb { border: 1px solid var(--line); background: rgba(255,255,255,0.07); border-radius: 14px; padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; }
+  .tb .ic { font-size: 24px; line-height: 1.1; }
+  .tb .nm { font-size: 12.5px; font-weight: 800; }
+  .tb .co { font-size: 12.5px; font-weight: 800; color: var(--gold); }
+  .tb.sel { background: rgba(255, 214, 110, 0.22); border-color: var(--gold); }
+  .tb.poor { opacity: 0.45; }
+  .tb.poor .co { color: var(--red); }
+  #buildDesc { font-size: 12.5px; color: var(--soft); padding: 8px 4px 0; min-height: 24px; }
+  #towerRow { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+  .ab { border: 1px solid var(--line); background: rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 6px; font-size: 13.5px; font-weight: 800; }
+  .ab.main { background: linear-gradient(180deg, #ffe58f, #ffc24a); color: #1b2440; border: 0; }
+  .ab.main:disabled { background: rgba(255,255,255,0.1); color: var(--soft); }
+  .ab.warn { background: rgba(255, 120, 100, 0.3); border-color: var(--red); }
+  #towerStats { font-size: 12.5px; color: var(--soft); padding: 8px 4px 0; }
+  #towerStats b { color: var(--ink); }
+
+  #toast { position: absolute; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 58px)); transform: translate(-50%, -8px); padding: 10px 16px; font-weight: 700; font-size: 14.5px; opacity: 0; transition: opacity 0.25s, transform 0.25s; max-width: min(520px, 92vw); text-align: center; line-height: 1.35; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #banner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%) scale(0.9); font-weight: 900; font-size: 34px; letter-spacing: 0.5px; text-shadow: 0 3px 16px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.3s, transform 0.3s; white-space: nowrap; }
+  #banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #hint { position: absolute; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 58px)); transform: translateX(-50%); padding: 9px 16px; font-size: 14px; color: var(--ink); text-align: center; transition: opacity 0.5s; max-width: 92vw; }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(180deg, rgba(14, 22, 52, 0.12), rgba(14, 22, 52, 0.55)); }
+  .overlay.on { display: flex; }
+  .card { width: min(520px, 100%); padding: 20px 20px 18px; text-align: center; border-radius: 22px; background: rgba(18, 26, 58, 0.7); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 60px rgba(0,0,0,0.35); max-height: 100%; overflow: auto; }
+  h1 { margin: 0; font-size: 42px; letter-spacing: 0.5px; line-height: 1.05; background: linear-gradient(180deg, #ffffff, #bfe0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 8px 0 12px; color: var(--soft); font-size: 14.5px; line-height: 1.45; }
+  #islands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
+  .isl { border: 1px solid var(--line); background: rgba(255,255,255,0.07); border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 112px; }
+  .isl .sw { width: 44px; height: 30px; border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%; box-shadow: inset 0 -8px 0 rgba(60, 40, 30, 0.45); }
+  .isl b { font-size: 13.5px; }
+  .isl .st { color: var(--gold); letter-spacing: 2px; font-size: 14px; }
+  .isl .st .off { color: rgba(255,255,255,0.25); }
+  .isl small { font-size: 11.5px; color: var(--soft); line-height: 1.3; }
+  .isl.sel { background: rgba(255, 214, 110, 0.2); border-color: var(--gold); }
+  .isl.lock { opacity: 0.5; }
+  #islDesc { font-size: 13px; color: var(--soft); min-height: 18px; margin-bottom: 10px; }
+  .seg { display: flex; gap: 6px; margin-bottom: 12px; }
+  .seg button { flex: 1; padding: 9px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); font-size: 13.5px; font-weight: 800; }
+  .seg button.sel { background: rgba(126, 240, 208, 0.2); border-color: var(--mint); }
+  .big { display: block; width: 100%; padding: 14px; border: 0; border-radius: 16px; font-size: 19px; font-weight: 900; color: #1b2440; background: linear-gradient(180deg, #ffe58f, #ffc24a); box-shadow: 0 6px 20px rgba(255, 190, 70, 0.35); }
+  .big:hover { filter: brightness(1.05); }
+  .big:disabled { filter: grayscale(0.8); opacity: 0.6; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row button { flex: 1; padding: 10px 8px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); font-size: 13.5px; font-weight: 700; }
+  .row button:hover { background: rgba(255,255,255,0.16); }
+  .how { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; text-align: left; font-size: 12.5px; color: var(--soft); margin: 12px auto 0; max-width: 420px; }
+  .how b { color: var(--ink); }
+  #back { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); color: var(--ink); text-decoration: none; font-size: 13px; padding: 7px 12px; }
+  body.embed #back { display: none; }
+  #resStars { font-size: 40px; letter-spacing: 6px; margin: 4px 0 2px; color: var(--gold); text-shadow: 0 2px 12px rgba(255, 200, 80, 0.4); }
+  #resStars .off { color: rgba(255,255,255,0.22); text-shadow: none; }
+  .res { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
+  .res div { padding: 9px 6px; border-radius: 14px; background: rgba(255,255,255,0.07); font-size: 12px; color: var(--soft); }
+  .res b { display: block; font-size: 18px; color: var(--ink); margin-top: 2px; }
+  #resText { font-size: 14.5px; color: var(--soft); }
+  #noGL { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #2b4f8a; font-size: 16px; line-height: 1.5; }
+  @media (max-width: 560px) {
+    h1 { font-size: 34px; }
+    .stat { font-size: 16px; padding: 6px 9px; }
+    .ibtn { height: 38px; min-width: 38px; padding: 0 9px; font-size: 14px; }
+    #btnWave { font-size: 15px; padding: 10px 14px; }
+    #nextInfo { max-width: 92vw; }
+    #banner { font-size: 26px; }
+    .isl small { display: none; }
+    .isl { min-height: 92px; }
+    body.ctx #waveBox { bottom: calc(max(12px, env(safe-area-inset-bottom) + 8px) + 178px); }
+  }
+  @media (max-height: 480px) {
+    .card { padding: 12px 14px; }
+    h1 { font-size: 28px; }
+    .tag, .how { display: none; }
+    .tb { min-height: 60px; padding: 5px 4px; }
+    .tb .ic { font-size: 18px; }
+    #buildDesc, #towerStats { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="pad"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div id="floats"></div>
+  <div id="topLeft">
+    <div id="lives" class="panel stat" title="Nyawa inti">❤️ <span id="livesN">20</span></div>
+    <div id="gold" class="panel stat" title="Koin">🪙 <span id="goldN">0</span></div>
+    <div id="waveStat" class="panel stat"><small>Gel.</small> <span id="waveN">0/12</span></div>
+  </div>
+  <div id="topRight">
+    <button id="btnSpeed" class="panel ibtn btn" aria-label="Kecepatan" title="Kecepatan (F)">1×</button>
+    <button id="btnSound" class="panel ibtn btn" aria-label="Suara" title="Suara (M)">🔊</button>
+    <button id="btnPause" class="panel ibtn btn" aria-label="Jeda" title="Jeda (Esc)">❚❚</button>
+  </div>
+  <div id="toast" class="panel"></div>
+  <div id="banner"></div>
+  <div id="hint" class="panel">Ketuk pijakan batu yang bercahaya untuk membangun menara</div>
+  <div id="waveBox">
+    <div id="nextInfo" class="panel"></div>
+    <button id="btnWave" class="btn">Mulai gelombang 1</button>
+  </div>
+  <div id="ctx" class="panel">
+    <div id="ctxTitle"><div><b id="ctxName">Bangun menara</b> <span id="ctxSub"></span></div><button id="ctxClose" aria-label="Tutup">✕</button></div>
+    <div id="buildPane">
+      <div id="buildRow">
+        <button class="tb" id="tb_panah" data-t="panah"><span class="ic">🏹</span><span class="nm">Panah</span><span class="co">50</span></button>
+        <button class="tb" id="tb_meriam" data-t="meriam"><span class="ic">💣</span><span class="nm">Meriam</span><span class="co">90</span></button>
+        <button class="tb" id="tb_es" data-t="es"><span class="ic">❄️</span><span class="nm">Es</span><span class="co">70</span></button>
+        <button class="tb" id="tb_petir" data-t="petir"><span class="ic">⚡</span><span class="nm">Petir</span><span class="co">130</span></button>
+      </div>
+      <div id="buildDesc">Pilih menara, lalu ketuk sekali lagi untuk memasang.</div>
+    </div>
+    <div id="towerPane">
+      <div id="towerRow">
+        <button class="ab main" id="btnUp">Tingkatkan</button>
+        <button class="ab" id="btnMode">Sasaran: depan</button>
+        <button class="ab" id="btnSell">Jual</button>
+      </div>
+      <div id="towerStats"></div>
+    </div>
+  </div>
+</div>
+
+<a id="back" class="panel" href="../../">← Semua game</a>
+
+<div id="menu" class="overlay on">
+  <div class="card">
+    <h1>Benteng Awan</h1>
+    <p class="tag">Makhluk badai menyerbu pulau-pulau di atas awan. Bangun menara di pijakan batu, jaga batu inti, dan bertahan sampai gelombang terakhir.</p>
+    <div id="islands"></div>
+    <div id="islDesc"></div>
+    <div class="seg" id="modeSeg">
+      <button id="modeNormal" class="sel">Kampanye</button>
+      <button id="modeEndless">Tanpa batas</button>
+    </div>
+    <button id="play" class="big">Main</button>
+    <div class="row">
+      <button id="quality">Grafis: Otomatis</button>
+      <button id="sound">Suara: nyala</button>
+    </div>
+    <div class="how">
+      <b>Bangun</b><span>Ketuk pijakan batu, pilih menara, ketuk lagi untuk memasang.</span>
+      <b>Kamera</b><span>Geser untuk memutar, cubit atau roda tetikus untuk zoom, dua jari atau klik kanan untuk menggeser.</span>
+      <b>Tombol</b><span>Spasi gelombang, 1 sampai 4 menara, U tingkatkan, X jual, F kecepatan, Q/E putar, Esc jeda.</span>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <div class="card">
+    <h1 style="font-size:34px">Jeda</h1>
+    <p class="tag">Awan berhenti sejenak.</p>
+    <button id="resume" class="big">Lanjut</button>
+    <div class="row">
+      <button id="restart">Ulang</button>
+      <button id="qualityP">Grafis: Otomatis</button>
+      <button id="toMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="card">
+    <h1 id="resTitle" style="font-size:34px">Pulau aman!</h1>
+    <div id="resStars"></div>
+    <div id="resText"></div>
+    <div class="res">
+      <div>Gelombang<b id="resWave">0</b></div>
+      <div>Dikalahkan<b id="resKills">0</b></div>
+      <div>Nyawa<b id="resLives">0</b></div>
+    </div>
+    <button id="again" class="big">Main lagi</button>
+    <div class="row"><button id="nextIsl">Pulau berikutnya</button><button id="resMenu">Menu</button></div>
+  </div>
+</div>
+
+<div id="noGL">Perangkat atau browser ini tidak bisa menampilkan grafis 3D (WebGL). Coba buka di browser lain.</div>
+
+<script id="core">/*CORE*/</script>
+<script id="three">/*THREE*/</script>
+<script id="game">/*GAME*/</script>
+</body>
+</html>

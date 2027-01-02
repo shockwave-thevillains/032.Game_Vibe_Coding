@@ -147,5 +147,16 @@ window.GAMES = [
     creator: "Claude",
     isNew: true,
     prompt: "Buat 3 game lagi dengan grafik 3d, dan orang mau memainkannya"
+  },
+  {
+    slug: "benteng-awan",
+    title: "Benteng Awan",
+    tags: ["otak", "skor"],
+    url: "games/benteng-awan/",
+    thumb: "games/benteng-awan/thumb.svg",
+    color: "#CFE8FF",
+    creator: "Claude",
+    isNew: true,
+    prompt: "Buat 3 game lagi dengan grafik 3d, dan orang mau memainkannya"
   }
 ];

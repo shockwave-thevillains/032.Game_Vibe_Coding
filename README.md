@@ -37,6 +37,7 @@ lalu buka http://localhost:8000.
 | Si Beliung | `games/si-beliung/` | Puting beliung 3D di desa pesisir: sedot benda yang lebih kecil, tumbuh dari seukuran ayam sampai bisa menelan pasar dan kapal feri, rebut posisi dengan 3 angin saingan dalam 2,5 menit. Geser di mana saja di HP, WASD atau panah di laptop. |
 | Kelereng Langit | `games/kelereng-langit/` | Kelereng kaca 3D menggelinding di titian batu melayang di atas awan: 12 level dalam 3 dunia (pagi, senja, malam), celah, papan bergerak, palang putar, jamur pantul, papan pegas, es, ubin rapuh, pendorong. 3 bintang per level, bayangan rekor, 6 kulit kelereng. Geser di mana saja + tombol lompat di HP, WASD/panah + Spasi di laptop. |
 | Lereng Liar | `games/lereng-liar/` | Snowboard 3D menuruni gunung yang terus terbentuk: belok di antara pinus dan batu, terbang dari landasan, putar 180 sampai 1440, salto, pegang papan, lalu mendarat lurus. Kejar Longsor tanpa batas atau Sprint 90 detik, kombo sampai x10, misi acak, jaket yang bisa dibuka. Bisa di HP. |
+| Benteng Awan | `games/benteng-awan/` | Tower defense 3D di pulau melayang: bangun Panah, Meriam, Es, dan Petir di pijakan batu, masing-masing 3 level, tahan gelombang kumbang, kepik, gumpal yang membelah, burung badai yang terbang lurus ke inti, kura berzirah, dan Raksasa Lumut. 3 pulau (12, 15, 18 gelombang) dengan bintang, mode tanpa batas, kecepatan 3×. Ketuk dan cubit di HP. |
 
 ## Kerja bersama agen AI
 
