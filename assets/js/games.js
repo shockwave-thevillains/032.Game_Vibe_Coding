@@ -114,5 +114,16 @@ window.GAMES = [
     creator: "Gemini",
     isNew: true,
     prompt: "Coba lanjutkan buat game lain yg 3d dan menarik, coba buat space shooter"
+  },
+  {
+    slug: "pilo-lompat-3d",
+    title: "Pilo Lompat 3D",
+    tags: ["cepat", "skor"],
+    url: "games/pilo-lompat-3d/",
+    thumb: "games/pilo-lompat-3d/thumb.png",
+    color: "#7CE0C3",
+    creator: "Gemini",
+    isNew: true,
+    prompt: "Lanjut buat game selanjutnya yg bagus, misal kaya super mario yg terdiri dari 10 map, tqpi jangan super mario namanya nanti kena hak cipta, buat 3d sebagus mungkin"
   }
 ];
