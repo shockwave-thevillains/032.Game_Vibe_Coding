@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#24345e">
+<title>Kelereng Langit · gelindingkan kelereng di titian awan</title>
+<style>
+  :root { --ink: #fffaf2; --soft: rgba(255, 250, 242, 0.76); --glass: rgba(18, 26, 52, 0.52); --line: rgba(255, 255, 255, 0.22); --gold: #ffd56e; --mint: #84f3d6; --rose: #ff9aa9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c8ef; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #pad { position: fixed; inset: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+  .panel { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,255,255,0.0) 30%, rgba(255,240,200,0.75) 100%); opacity: 0; transition: opacity 0.35s; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+  #hud.on { opacity: 1; }
+  #hud .btn { pointer-events: auto; }
+  #topLeft { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
+  #stat { padding: 8px 14px 10px; min-width: 176px; }
+  #lvName { font-size: 12.5px; color: var(--soft); font-weight: 700; letter-spacing: 0.02em; }
+  #row1 { display: flex; align-items: baseline; gap: 14px; margin-top: 2px; }
+  #time { font-weight: 900; font-size: 24px; font-variant-numeric: tabular-nums; }
+  #time.over { color: #ffb08a; }
+  #gems { font-weight: 800; font-size: 18px; color: var(--mint); font-variant-numeric: tabular-nums; }
+  #par { font-size: 12px; color: var(--soft); margin-top: 2px; }
+  #topRight { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  .ibtn { height: 44px; min-width: 44px; padding: 0 12px; border-radius: 14px; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
+  .ibtn:hover { background: rgba(34, 48, 90, 0.66); }
+  #toast { position: absolute; left: 50%; top: max(86px, calc(env(safe-area-inset-top) + 76px)); transform: translate(-50%, -8px); padding: 10px 16px; font-weight: 800; font-size: 15px; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #big { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(0.9); font-weight: 900; font-size: clamp(34px, 9vw, 64px); color: #fff; text-shadow: 0 4px 24px rgba(20, 30, 70, 0.55); opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
+  #big.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #hint { position: absolute; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); transform: translateX(-50%); padding: 9px 16px; font-size: 14px; color: var(--soft); text-align: center; transition: opacity 0.6s; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+  #floats { position: absolute; inset: 0; overflow: hidden; }
+  .float { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 17px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.5); white-space: nowrap; will-change: transform, opacity; }
+
+  #joy { position: fixed; left: 0; top: 0; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.08); pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+  #joy.on { opacity: 1; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,0.78); box-shadow: 0 2px 12px rgba(0,0,0,0.25); }
+  #jumpBtn { position: fixed; right: max(18px, calc(env(safe-area-inset-right) + 12px)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px)); width: 92px; height: 92px; border-radius: 50%; font-weight: 900; font-size: 15px; letter-spacing: 0.03em; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 2px; pointer-events: auto; background: rgba(255, 255, 255, 0.2); border: 2px solid rgba(255,255,255,0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #jumpBtn span { font-size: 26px; line-height: 1; }
+  #jumpBtn.down { background: rgba(255, 255, 255, 0.45); transform: scale(0.95); }
+  body.touch #jumpBtn { display: flex; }
+  #hud:not(.on) #jumpBtn { display: none; }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(180deg, rgba(12, 18, 44, 0.08), rgba(12, 18, 44, 0.5)); overflow: auto; }
+  .overlay.on { display: flex; }
+  .card { width: min(560px, 100%); padding: 20px 20px 18px; text-align: center; max-height: 100%; overflow: auto; }
+  h1 { margin: 0; font-size: clamp(30px, 7vw, 46px); font-weight: 900; letter-spacing: 0.01em; line-height: 1.05; text-shadow: 0 3px 18px rgba(20, 30, 80, 0.35); }
+  h1 em { font-style: normal; color: var(--gold); }
+  .tag { margin: 8px auto 14px; color: var(--soft); font-size: 15px; max-width: 440px; line-height: 1.4; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .big { padding: 13px 26px; border-radius: 16px; font-weight: 900; font-size: 18px; background: linear-gradient(180deg, #ffe08a, #ffbf4a); color: #402a08; box-shadow: 0 6px 18px rgba(255, 180, 60, 0.35); }
+  .big:hover { filter: brightness(1.05); }
+  .sm { padding: 9px 14px; border-radius: 12px; font-weight: 800; font-size: 14px; background: rgba(255,255,255,0.14); border: 1px solid var(--line); }
+  .sm:hover { background: rgba(255,255,255,0.22); }
+  #lvGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 14px 0 4px; }
+  @media (max-width: 460px) { #lvGrid { grid-template-columns: repeat(3, 1fr); } }
+  .lv { padding: 8px 4px 7px; border-radius: 12px; background: rgba(255,255,255,0.1); border: 1px solid var(--line); font-size: 12px; line-height: 1.2; min-height: 66px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .lv b { font-size: 17px; font-weight: 900; }
+  .lv .st { color: var(--gold); letter-spacing: 1px; font-size: 13px; }
+  .lv .tm { color: var(--soft); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .lv.w0 { box-shadow: inset 0 3px 0 #9fe3a4; } .lv.w1 { box-shadow: inset 0 3px 0 #ffb36e; } .lv.w2 { box-shadow: inset 0 3px 0 #a9a4ff; }
+  .lv.sel { background: rgba(255, 224, 138, 0.28); border-color: rgba(255, 224, 138, 0.7); }
+  .lv.lock { opacity: 0.42; cursor: default; }
+  .worlds { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--soft); margin-top: 6px; }
+  #skins { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .skin { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); position: relative; }
+  .skin.sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 213, 110, 0.35); }
+  .skin.lock { opacity: 0.35; }
+  .skin.lock::after { content: "🔒"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  #skinName { font-size: 12.5px; color: var(--soft); margin-top: 6px; min-height: 17px; }
+  .keys { margin-top: 12px; font-size: 12.5px; color: var(--soft); line-height: 1.55; }
+  .keys kbd { display: inline-block; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.16); border: 1px solid var(--line); font: inherit; font-weight: 800; font-size: 11.5px; }
+  body.touch .kb { display: none; } body:not(.touch) .tc { display: none; } body.touch .keys br:first-of-type { display: none; }
+  #back { display: inline-block; margin-top: 10px; color: var(--soft); font-size: 13px; }
+  body.embed #back { display: none; }
+  #resStars { font-size: 44px; letter-spacing: 6px; margin: 6px 0 2px; }
+  #resStars .off { opacity: 0.22; filter: grayscale(1); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+  .stats div { padding: 9px 4px; border-radius: 12px; background: rgba(255,255,255,0.1); }
+  .stats b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stats small { color: var(--soft); font-size: 12px; }
+  #resNote { color: var(--gold); font-weight: 800; min-height: 20px; margin-top: 4px; }
+  #resGoals { font-size: 12.5px; color: var(--soft); line-height: 1.5; margin-top: 4px; }
+  #noGL { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #26345e; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="pad"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div id="topLeft"><div id="stat" class="panel"><div id="lvName">1 · Langkah Pertama</div><div id="row1"><span id="time">0,0</span><span id="gems">◆ 0/0</span></div><div id="par">Target waktu 0 dtk</div></div></div>
+  <div id="topRight"><button id="btnSound" class="ibtn panel btn" aria-label="Suara">🔊</button><button id="btnPause" class="ibtn panel btn" aria-label="Jeda">❚❚</button></div>
+  <div id="floats"></div>
+  <div id="toast" class="panel"></div>
+  <div id="big"></div>
+  <div id="hint" class="panel"></div>
+  <button id="jumpBtn" class="btn" aria-label="Lompat"><span>⤒</span>LOMPAT</button>
+</div>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="menu" class="overlay">
+  <div class="card panel">
+    <h1>Kelereng <em>Langit</em></h1>
+    <p class="tag">Gelindingkan kelereng kaca di titian batu yang melayang di atas awan. Kumpulkan permata, lompati celah, dan capai gerbang cahaya secepat mungkin.</p>
+    <div class="row"><button id="play" class="big">Main</button></div>
+    <div id="lvGrid"></div>
+    <div class="worlds"><span>🌤 Taman Pagi</span><span>🌇 Kebun Senja</span><span>🌙 Lentera Malam</span></div>
+    <div id="skins"></div>
+    <div id="skinName"></div>
+    <div class="row"><button id="quality" class="sm">Grafis: Otomatis</button><button id="music" class="sm">Musik: Nyala</button><button id="ghostBtn" class="sm">Bayangan rekor: Nyala</button></div>
+    <div class="keys" id="keysHelp">
+      <span class="kb">Laptop: <kbd>W A S D</kbd> atau panah untuk menggelinding, <kbd>Spasi</kbd> lompat, <kbd>R</kbd> ulang, <kbd>Esc</kbd> jeda, <kbd>M</kbd> suara, <kbd>G</kbd> grafis.</span><br>
+      <span class="tc">HP: geser di mana saja untuk menggelinding, tombol bulat di kanan bawah untuk lompat.</span><br>
+      Bintang: selesai, semua permata, dan di bawah target waktu.
+    </div>
+    <a id="back" href="../../">← Semua game</a>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <div class="card panel">
+    <h1>Jeda</h1>
+    <p class="tag" id="pauseInfo"></p>
+    <div class="row"><button id="resume" class="big">Lanjut</button></div>
+    <div class="row"><button id="restart" class="sm">Ulang level</button><button id="toMenu" class="sm">Pilih level</button><button id="qualityP" class="sm">Grafis</button></div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="card panel">
+    <h1 id="resTitle">Selesai!</h1>
+    <div id="resStars"></div>
+    <div class="stats"><div><b id="resTime">0,0</b><small>waktu</small></div><div><b id="resGems">0/0</b><small>permata</small></div><div><b id="resFalls">0</b><small>jatuh</small></div></div>
+    <div id="resNote"></div>
+    <div id="resGoals"></div>
+    <div class="row"><button id="next" class="big">Level berikut</button></div>
+    <div class="row"><button id="again" class="sm">Ulang</button><button id="resMenu" class="sm">Pilih level</button></div>
+  </div>
+</div>
+
+<div id="noGL"><div><h1>Kelereng Langit</h1><p class="tag">Perangkat ini tidak bisa menjalankan grafis 3D (WebGL). Coba browser lain atau perangkat yang lebih baru.</p></div></div>
+
+<script id="core">/*CORE*/</script>
+<script id="three">/*THREE*/</script>
+<script id="game">/*GAME*/</script>
+</body>
+</html>

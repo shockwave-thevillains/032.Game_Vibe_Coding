@@ -125,5 +125,16 @@ window.GAMES = [
     creator: "Claude",
     isNew: true,
     prompt: "Coba riset game baru yg menarik 3d yg bisa dibuat claude, dan buat game tersebut lalu push ke repo"
+  },
+  {
+    slug: "kelereng-langit",
+    title: "Kelereng Langit",
+    tags: ["cepat", "skor"],
+    url: "games/kelereng-langit/",
+    thumb: "games/kelereng-langit/thumb.jpg",
+    color: "#CFE4F8",
+    creator: "Claude",
+    isNew: true,
+    prompt: "Buat 3 game lagi dengan grafik 3d, dan orang mau memainkannya"
   }
 ];
